@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merchant onboarding portal</title>
+<meta name="claude:search" content="A merchant-facing onboarding portal for an embedded finance platform. The merchant sees a vertical step timeline with gated steps, can complete forms, request an NDA, choose a plan and upload the documents needed now, and sees a tentative go-live date and expected first bill date. Clean light interface like a partner onboarding checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#f6f6f7;--card:#ffffff;--ink:#0b0b0c;--mute:#6b6b73;--line:#e6e6ea;
+--blue:#2f4fd8;--bluebg:#ebefff;--red:#c8231a;--redbg:#fdeeec;--amb:#9a5700;--ambbg:#fff4de;--grn:#0b7a43;--grnbg:#e5f6ed;--r:3px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+select,input[type=text],input[type=email],input[type=number],input[type=date],textarea{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:42px;font-size:16px}
+textarea{width:100%;resize:vertical}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:0 14px;min-height:40px;font-weight:500;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.note{font-size:13px;color:var(--mute)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+h3{font-size:15px;margin:0 0 8px;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r);background:var(--panel);color:var(--mute);white-space:nowrap}
+.badge.blu{background:var(--bluebg);color:var(--blue)}
+.badge.red{background:var(--redbg);color:var(--red)}
+.badge.amb{background:var(--ambbg);color:var(--amb)}
+.badge.grn{background:var(--grnbg);color:var(--grn)}
+.bar{height:6px;background:var(--line);border-radius:var(--r);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:var(--r)}
+.bar.red i{background:var(--red)}.bar.amb i{background:var(--amb)}.bar.grn i{background:var(--grn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.top{border-bottom:1px solid var(--line)}
+.wrap{max-width:1160px;margin:0 auto;padding:0 max(16px,4vw)}
+.top .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:60px;padding-block:8px}
+.logo{font-weight:700;font-size:17px;margin-right:auto}
+.logo span{color:var(--mute);font-weight:500}
+.prev{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+main{padding-block:32px 64px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;padding-bottom:28px;border-bottom:1px solid var(--line);margin-bottom:28px}
+.who{font-size:14px;color:var(--mute);margin-bottom:8px}
+.lead{margin:10px 0 0;max-width:60ch}
+.prog{display:flex;gap:4px;margin-top:18px;max-width:520px}
+.prog i{flex:1;height:4px;border-radius:var(--r);background:var(--line)}
+.prog i.done{background:var(--ink)}.prog i.open{background:var(--blue)}.prog i.review{background:var(--amb)}
+.dates{display:flex;gap:12px;flex-wrap:wrap}
+.date{border:1px solid var(--line);border-radius:var(--r);padding:14px 18px;min-width:190px}
+.date.main{background:var(--ink);color:#fff;border-color:var(--ink)}
+.date .l{font-size:13px;opacity:.7}
+.date .d{font-size:24px;font-weight:600;letter-spacing:-.01em;margin-top:2px}
+.basis{grid-column:1/-1;margin:-8px 0 0}
+.nudge{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--bluebg);background:var(--bluebg);border-radius:var(--r);padding:14px 16px;margin-bottom:24px;flex-wrap:wrap;color:var(--ink)}
+.nudge svg{color:var(--blue)}
+.nudge>div:nth-child(2){flex:1;min-width:200px}
+.nudge b{display:block;font-size:14px}.nudge p{margin:2px 0 0;font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.side{display:grid;gap:24px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:14px;position:relative;padding-bottom:24px}
+.tl li:last-child{padding-bottom:0}
+.tl li:not(:last-child)::before{content:"";position:absolute;left:15px;top:32px;bottom:0;width:2px;background:var(--line)}
+.tl li.done:not(:last-child)::before{background:var(--ink)}
+.dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);background:#fff;position:relative;z-index:1;color:var(--mute)}
+.done .dot{background:var(--ink);border-color:var(--ink);color:#fff}
+.open .dot,.review .dot{border-color:var(--ink);color:var(--ink)}
+.tl .n{font-size:12px;color:var(--mute)}
+.tl .t{font-weight:600}
+.tl .sub{font-size:14px;color:var(--mute);margin-top:2px}
+.box{background:var(--panel);border-radius:var(--r);padding:14px 16px;margin-top:12px;font-size:14px}
+.box .row{display:flex;justify-content:space-between;gap:8px;margin:8px 0 4px}
+.box .acts{margin-top:12px}
+.box .meta{margin-top:10px}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.plans button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:10px 12px;min-height:44px}
+.plans button b{display:block}.plans button span{font-size:12px;color:var(--mute)}
+.plans button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.docs{list-style:none;margin:0;padding:0}
+.docs li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.docs li:first-child{border-top:0}
+.docs .nm{flex:1}
+.docs .fn{display:block;font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.up{position:relative;overflow:hidden}
+.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.grp{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:600;color:var(--mute);margin:16px 0 4px}
+.grp:first-of-type{margin-top:4px}
+details summary{cursor:pointer;font-size:14px;color:var(--mute);padding:8px 0 0}
+.login{max-width:440px;margin:6vh auto 0;padding:32px}
+.login h1{font-size:28px}
+.lf{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.login input{width:100%}
+.login .code{font-size:22px;letter-spacing:.3em;text-align:center}
+.full{width:100%;min-height:44px;margin-top:16px}
+.err{color:var(--red);font-size:14px;margin:10px 0 0}
+.lnk{background:none;border:0;padding:0;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+@media(max-width:900px){.hero,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.plans{grid-template-columns:minmax(0,1fr)}.date{flex:1}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div class="logo">BlinqPay <span>Onboarding</span></div>
+  <div class="prev" id="who" hidden><span id="whoTx"></span><button class="btn sm" data-act="out">Sign out</button><select id="coSel" aria-label="Company"></select></div>
+</div></div>
+<main class="wrap" id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const KYB=["Certificate of incorporation","Memorandum and articles of association","Register of directors","Register of shareholders","Ultimate beneficial owner declaration","Director ID documents","Director proof of address","Business proof of address","Tax registration certificate","Operating licence (if regulated)","AML/CFT policy","KYC and customer due diligence policy","Last 6 months' bank statements","Latest audited financial statements","Organisation chart","Website and terms of service","Privacy policy","Board resolution to onboard","Source of funds statement","Compliance officer details"];
+const PLANS=[["Launch","Getting started"],["Growth","Scaling volumes"],["Scale","High volume"],["Enterprise","Custom terms, operations will call you"]];
+const DEPTS=["Operations","Compliance","Product","Engineering","Finance"];
+const DEF_STAGES=[
+ {id:"acct",name:"Create your account",who:"Merchant",dept:"Operations",sla:1,kind:"form",desc:"Company details, country, and who signs on your behalf.",docs:[],req:[]},
+ {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"form",desc:"Use case, expected transaction profile, marketing and compliance questions, including the AML questionnaire and attestation.",docs:[],req:["acct"]},
+ {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"We email the NDA to your signer for e-signature.",docs:[],req:["quest"]},
+ {id:"plan",name:"Choose a plan",who:"Merchant",dept:"Operations",sla:3,kind:"plan",desc:"Pick the plan that fits your use case. Enterprise requests get a call from operations.",docs:[],req:["nda"]},
+ {id:"comm",name:"Agree commercials and pay setup fee",who:"Merchant",dept:"Finance",sla:7,kind:"docs",desc:"Sign the commercial agreement and pay the setup fee. This must be done before API integration starts.",docs:["Signed commercial agreement","Setup fee payment"],req:["plan"]},
+ {id:"kyb",name:"Complete business onboarding",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
+ {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"docs",desc:"Build and test in the sandbox, then share your production details.",docs:["Sandbox test report","Production webhook URL","Production IP allowlist"],req:["comm"]},
+ {id:"live",name:"Go live",who:"BlinqPay",dept:"Engineering",sla:2,kind:"none",desc:"Final checks, then production keys are issued and your go-live date is recorded for billing.",docs:[],req:["kyb","api"]}
+];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const addM=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
+const diff=(a,b)=>Math.round((a-b)/864e5);
+const fmt=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const ago=n=>ds(add(today(),-n));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const first=s=>String(s).split(' ')[0];
+const $=id=>document.getElementById(id);
+
+function mk(id,name,country,contact,o){
+  const st={},docs={};
+  DEF_STAGES.forEach(s=>{
+    if(o.done?.[s.id]!=null)st[s.id]={s:'done',start:ago(o.done[s.id]+s.sla),done:ago(o.done[s.id])};
+    else if(o.act?.[s.id])st[s.id]={s:o.act[s.id][0],start:ago(o.act[s.id][1])};
+    else st[s.id]={s:'locked'};
+    const g=o.got?.[s.id]??(st[s.id].s==='review'?s.docs.length:0);
+    s.docs.forEach((d,j)=>docs[d]=st[s.id].s==='done'?'approved':j<g?(j%5===4?'uploaded':'approved'):'missing');
+  });
+  const log=Object.entries(st).filter(([,v])=>v.start).map(([k,v])=>({d:v.done||v.start,t:(v.done?'Signed off ':'Opened ')+DEF_STAGES.find(s=>s.id===k).name})).sort((a,b)=>a.d<b.d?1:-1);
+  return {id,name,country,contact,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
+}
+function seedData(){
+  return {rule:{anchor:'sign',months:2,remind:3,auto:true},
+    stages:JSON.parse(JSON.stringify(DEF_STAGES)),
+    merchants:[
+      mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16}}),
+      mk('m2','Tundra Mart','Ghana','Kofi Mensah',{done:{acct:9},act:{quest:['open',8]},nudges:[{d:ago(2),t:'Hi Kofi, your business questionnaire is still open. It takes about 15 minutes and unlocks your NDA.',seen:false,by:'Operations'}]}),
+      mk('m3','Arcadia Travel','United Kingdom','Priya Shah',{plan:'Enterprise',done:{acct:12,quest:9,nda:5},act:{plan:['review',2],kyb:['open',5]},got:{kyb:5}}),
+      mk('m4','Ferro Payroll','Nigeria','Tunde Bello',{plan:'Scale',done:{acct:16,quest:13,nda:9,plan:4},act:{comm:['open',4],kyb:['open',9]},got:{kyb:11,comm:1}}),
+      mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]}}),
+      mk('m6','Orbit Rides','Nigeria','Chidi Eze',{plan:'Growth',done:{acct:70,quest:66,nda:62,plan:59,comm:50,kyb:30,api:1},act:{live:['review',1]}}),
+      mk('m7','Kiva Remit','Ghana','Esi Owusu',{plan:'Scale',done:{acct:120,quest:116,nda:112,plan:109,comm:100,kyb:80,api:40,live:36}})
+    ]};
+}
+let S;
+const M=id=>S.merchants.find(m=>m.id===id);
+const SG=id=>S.stages.find(s=>s.id===id);
+const ss=(m,id)=>m.st[id]||(m.st[id]={s:'locked'});
+const stagesOf=m=>S.stages.filter(s=>!(m.skip||[]).includes(s.id));
+const slaOf=(m,s)=>m.sla?.[s.id]??s.sla;
+const docsOf=(m,s)=>s?[...s.docs,...(m.extra?.[s.id]||[])]:[];
+const reqOf=(m,s,seen={})=>[...new Set(s.req.filter(q=>SG(q)&&!seen[q]).flatMap(q=>{seen[q]=1;return (m.skip||[]).includes(q)?reqOf(m,SG(q),seen):[q]}))];
+const lastStage=m=>{const a=stagesOf(m);return a[a.length-1]};
+const isLive=m=>ss(m,lastStage(m).id).s==='done';
+const active=m=>stagesOf(m).filter(s=>['open','review'].includes(ss(m,s.id).s));
+const el=(m,s)=>diff(today(),pd(ss(m,s.id).start));
+const dst=(m,d)=>m.docs[d]||'missing';
+const nAp=(m,s)=>docsOf(m,s).filter(d=>dst(m,d)==='approved').length;
+const log=(m,t)=>m.log.unshift({d:ds(today()),t});
+function sstat(m,s){const d=el(m,s),l=slaOf(m,s);if(d>l)return{k:'delayed',t:'Delayed '+(d-l)+'d',c:'red'};if(d>=Math.ceil(l*.75))return{k:'risk',t:'At risk',c:'amb'};return{k:'ok',t:'On track',c:'grn'}}
+function status(m){
+  if(isLive(m))return{k:'live',t:'Live',c:'grn'};
+  const a=active(m).map(s=>sstat(m,s));
+  return a.find(x=>x.k==='delayed')&&{k:'delayed',t:'Delayed',c:'red'}||a.find(x=>x.k==='risk')||{k:'ok',t:'On track',c:'grn'};
+}
+function finish(m,id,memo={}){
+  if(memo[id])return memo[id];const s=SG(id),x=ss(m,id);let r;
+  if(!s)return today();
+  if(x.s==='done')r=pd(x.done);
+  else if(x.start){const l=slaOf(m,s),n=docsOf(m,s).length,e=add(pd(x.start),l);r=e>today()?e:add(today(),Math.max(1,Math.ceil(l*(n?1-nAp(m,s)/n:.25))))}
+  else{let b=today();reqOf(m,s).forEach(q=>{const f=finish(m,q,memo);if(f>b)b=f});r=add(b,slaOf(m,s))}
+  return memo[id]=r;
+}
+const estLive=m=>finish(m,lastStage(m).id);
+const golive=m=>isLive(m)?pd(ss(m,lastStage(m).id).done):m.goLive?pd(m.goLive):estLive(m);
+const months=m=>m.ramp??S.rule.months;
+const signId=m=>stagesOf(m).some(s=>s.id==='comm')?'comm':null;
+function firstBill(m){const base=S.rule.anchor==='sign'&&signId(m)?finish(m,'comm'):golive(m);return addM(base,months(m))}
+const billSure=m=>S.rule.anchor==='sign'&&signId(m)?ss(m,'comm').s==='done':isLive(m);
+function unlock(m){
+  let ch=1;while(ch){ch=0;stagesOf(m).forEach(s=>{const x=ss(m,s.id);if(x.s==='locked'&&reqOf(m,s).every(q=>ss(m,q).s==='done')){x.s=s.who==='BlinqPay'?'review':'open';x.start=ds(today());log(m,'Unlocked '+s.name);ch=1}})}
+}
+function checkDocs(m,s){const x=ss(m,s.id),D=docsOf(m,s);if(x.s==='open'&&D.length&&D.every(d=>['uploaded','approved'].includes(dst(m,d)))){x.s='review';log(m,s.name+': all documents in, waiting on '+s.dept)}}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
+const IC={check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+ clock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ flag:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+ bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>'};
+const DL={missing:['Needed',''],uploaded:['In review','blu'],approved:['Approved','grn'],rejected:['Re-upload','red']};
+const SL={locked:['Upcoming',''],open:['Open','blu'],review:['In review','amb'],done:['Done','grn']};
+
+let AS=null,AU={step:'email',email:'user@mail.com',err:''};const DEMO='user@mail.com';
+const hot=window.claude?.hot;
+function save(){hot?.snapshot?.(()=>({...S,as:AS,au:AU}))}
+
+function stepBox(m,s){
+  const x=ss(m,s.id),d=el(m,s),D=docsOf(m,s),dc=D.length,ap=nAp(m,s),l=slaOf(m,s);
+  let h=`<div class="box">${x.s==='review'?`Waiting on <b>BlinqPay ${esc(s.dept.toLowerCase())}</b>`:`Action required from <b>${esc(m.name)}</b>`}`;
+  if(dc)h+=`<div class="row"><span>Documents approved</span><span>${ap}/${dc}</span></div><div class="bar"><i style="width:${ap/dc*100}%"></i></div>`;
+  if(x.s==='open'){
+    if(s.kind==='form')h+=`<div class="acts"><button class="btn pri" data-act="form" data-s="${s.id}">${s.id==='quest'?'Open questionnaire':'Complete details'}</button></div>`;
+    if(s.kind==='nda')h+=`<div class="acts"><input type="email" id="ndaMail" placeholder="Signer's email" aria-label="NDA signer email" value="${esc(m.signer)}"><button class="btn pri" data-act="nda" data-s="${s.id}">Request NDA</button></div>`;
+    if(s.kind==='plan')h+=`<div class="plans">${PLANS.map(p=>`<button data-act="plan" data-s="${s.id}" data-p="${p[0]}" aria-pressed="${m.plan===p[0]}"><b>${p[0]}</b><span>${p[1]}</span></button>`).join('')}</div>`;
+  }
+  if(x.s==='review'&&s.kind==='plan'&&m.plan)h+=`<div class="note meta">You chose ${esc(m.plan)}.${m.plan==='Enterprise'?' Operations will reach out to agree custom terms.':''}</div>`;
+  if(x.s==='review'&&s.kind==='nda'&&m.signer)h+=`<div class="note meta">Sent to ${esc(m.signer)} for signature.</div>`;
+  h+=`<div class="note meta">Opened ${d} day${d===1?'':'s'} ago · usually takes ${l} day${l===1?'':'s'}</div></div>`;
+  return h;
+}
+function login(){
+  const c=AU.step==='code';
+  $('app').innerHTML=`<section class="login card">
+    <h1>${c?'Check your email':'Sign in to your onboarding'}</h1>
+    <p class="note" style="font-size:15px;margin:10px 0 22px">${c?`We sent a 6-digit code to <b style="color:var(--ink)">${esc(AU.email)}</b>.`:'Enter the email your BlinqPay invite was sent to. We’ll email you a one-time code.'}</p>
+    <form id="lgForm" data-act="${c?'verify':'getcode'}" novalidate>
+      ${c?`<label class="lf" for="lgCode">Verification code</label><input id="lgCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="code">`
+         :`<label class="lf" for="lgEmail">Work email</label><input id="lgEmail" type="email" autocomplete="email" value="${esc(AU.email)}" placeholder="you@company.com">`}
+      ${AU.err?`<p class="err" role="alert">${esc(AU.err)}</p>`:''}
+      <button class="btn pri full" type="submit">${c?'Verify and continue':'Send code'}</button>
+    </form>
+    ${c?`<div class="acts" style="justify-content:space-between;margin-top:14px"><button class="lnk" data-act="back">Use a different email</button><button class="lnk" data-act="resend">Resend code</button></div>`:''}
+  </section>`;
+}
+function render(){
+  const m=AU.step==='in'&&M(AS);
+  $('who').hidden=!m;
+  if(!m){login();save();return}
+  $('whoTx').textContent=AU.email;
+  $('coSel').innerHTML=S.merchants.map(x=>`<option value="${x.id}" ${x.id===AS?'selected':''}>${esc(x.name)}</option>`).join('');const L=isLive(m);
+  const SM=stagesOf(m),doneN=SM.filter(s=>ss(m,s.id).s==='done').length,act=active(m);
+  const unseen=m.nudges.filter(x=>!x.seen),mine=act.filter(s=>ss(m,s.id).s==='open');
+  const tl=SM.map((s,i)=>{
+    const x=ss(m,s.id);
+    const icon=x.s==='done'?IC.check:x.s==='open'?IC.clock:x.s==='review'?IC.eye:i===SM.length-1?IC.flag:IC.lock;
+    const sub=x.s==='done'?'Completed '+fmt(pd(x.done)):x.s==='locked'?(reqOf(m,s).length?'Unlocks after '+reqOf(m,s).map(q=>'step '+(SM.indexOf(SG(q))+1)).join(' and '):'Not opened yet'):esc(s.desc);
+    return `<li class="${x.s}"><div class="dot">${icon}</div><div><div class="n">Step ${i+1}</div><div class="t">${esc(s.name)}</div><div class="sub">${sub}</div>${['open','review'].includes(x.s)?stepBox(m,s):''}</div><div>${x.s==='done'?'':`<span class="badge ${SL[x.s][1]}">${SL[x.s][0]}</span>`}</div></li>`}).join('');
+  const docRow=(d,up)=>{const k=dst(m,d),[t,c]=DL[k],f=m.files[d];
+    return `<li><span class="nm">${esc(d)}${f?`<span class="fn">${esc(f)}</span>`:''}</span>${up&&(k==='missing'||k==='rejected')?`<label class="btn sm up">${k==='rejected'?'Re-upload':'Upload'}<input type="file" data-doc="${esc(d)}" aria-label="Upload ${esc(d)}"></label>`:`<span class="badge ${c}">${t}</span>`}</li>`};
+  const nowS=act.filter(s=>docsOf(m,s).length);
+  const nextS=SM.find(s=>ss(m,s.id).s==='locked'&&docsOf(m,s).length);
+  const out=nowS.reduce((a,s)=>a+docsOf(m,s).filter(d=>['missing','rejected'].includes(dst(m,d))).length,0);
+  const late=status(m).k==='delayed';
+  const docsCard=nowS.map(s=>{const D=docsOf(m,s),todo=D.filter(d=>dst(m,d)!=='approved'),okd=D.filter(d=>dst(m,d)==='approved'),up=ss(m,s.id).s==='open';
+    return `<div class="grp"><span>${esc(s.name)}</span><span>${nAp(m,s)}/${D.length}</span></div><ul class="docs">${todo.map(d=>docRow(d,up||dst(m,d)==='rejected')).join('')}</ul>${okd.length?`<details><summary>${okd.length} approved</summary><ul class="docs">${okd.map(d=>docRow(d,0)).join('')}</ul></details>`:''}`}).join('');
+  $('app').innerHTML=`
+  ${unseen.length?`<div class="nudge" role="note"><div>${IC.bell}</div><div><b>Message from BlinqPay ${esc(unseen[0].by.toLowerCase())} · ${fmt(pd(unseen[0].d))}</b><p>${esc(unseen[0].t)}</p></div><button class="btn sm" data-act="seen">Dismiss</button></div>`:''}
+  <section class="hero">
+    <div><div class="who">${esc(m.contact)} · ${esc(m.country)}${m.plan?' · '+esc(m.plan)+' plan':''}</div><h1>${esc(m.name)}</h1>
+      <p class="lead">${L?'You are live on BlinqPay.':`${doneN} of ${SM.length} steps done. ${mine.length?'Waiting on you for <b>'+mine.map(s=>esc(s.name)).join('</b> and <b>')+'</b>.':'Nothing needed from you right now. BlinqPay is reviewing.'}`}</p>
+      <div class="prog" aria-hidden="true">${SM.map(s=>`<i class="${ss(m,s.id).s}"></i>`).join('')}</div></div>
+    <div class="dates">
+      <div class="date main"><div class="l">${L?'Went live':'Tentative go-live'}</div><div class="d">${fmt(golive(m))}</div></div>
+      <div class="date"><div class="l">${billSure(m)?'First bill date':'Expected first bill'}</div><div class="d">${fmt(firstBill(m))}</div></div>
+    </div>
+    <p class="note basis">${L?'Your go-live date is shared with billing.':m.goLive?'Go-live date confirmed by your BlinqPay onboarding team.':late?'Later than planned because a step is taking longer than usual.':'Estimated from the usual time for each remaining step.'} First bill is ${months(m)} month${months(m)===1?'':'s'} after ${S.rule.anchor==='sign'?'your commercial agreement is signed':'go-live'}.</p>
+  </section>
+  <div class="cols">
+    <section class="card"><h2>Your onboarding steps</h2><ol class="tl">${tl}</ol></section>
+    <div class="side">
+      <section class="card"><h2>Documents needed now</h2>
+        ${L?'<p class="note">Nothing outstanding.</p>':nowS.length?`<p class="note" style="margin:-6px 0 0">${out?out+' still to upload':'All uploaded. BlinqPay is reviewing.'}</p>${docsCard}`:'<p class="note" style="margin:0">No documents for your open steps.</p>'}
+      </section>
+      ${nextS?`<section class="card"><h2>Coming up</h2><p class="note" style="margin:-6px 0 8px">For “${esc(nextS.name)}”. You can prepare these now.</p><ul class="docs">${docsOf(m,nextS).slice(0,5).map(d=>`<li><span class="nm">${esc(d)}</span></li>`).join('')}</ul>${docsOf(m,nextS).length>5?`<p class="note" style="margin:6px 0 0">and ${docsOf(m,nextS).length-5} more</p>`:''}</section>`:''}
+    </div>
+  </div>`;
+  save();
+}
+function bind(){
+  document.body.addEventListener('change',e=>{const t=e.target;
+    if(t.id==='coSel'){AS=t.value;render();scrollTo(0,0);return}
+    if(t.type==='file'&&t.dataset.doc){const m=M(AS),d=t.dataset.doc,f=t.files[0];if(!f)return;
+      m.docs[d]='uploaded';m.files[d]=f.name;log(m,'Merchant uploaded '+d);
+      stagesOf(m).filter(s=>docsOf(m,s).includes(d)).forEach(s=>checkDocs(m,s));render();toast(d+' sent for review')}});
+  document.body.addEventListener('submit',e=>{e.preventDefault();e.target.dispatchEvent(new CustomEvent('go',{bubbles:true}))});
+  const H=e=>{
+    const b=e.type==='go'?e.target:e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,m=M(AS);
+    if(a==='getcode'){e.preventDefault();const v=$('lgEmail').value.trim().toLowerCase();AU.email=v;
+      if(!/^\S+@\S+\.\S+$/.test(v)){AU.err='Enter a valid email address.';render();return}
+      const f=v===DEMO?S.merchants[0]:S.merchants.find(x=>(x.email||'').toLowerCase()===v);
+      if(!f){AU.err='We could not find an onboarding for this email. Use the email your invite was sent to.';render();return}
+      AU={step:'code',email:v,err:''};render();toast('Code sent to '+v);$('lgCode')?.focus();return}
+    if(a==='verify'){e.preventDefault();const c=$('lgCode').value.replace(/\s/g,'');
+      if(c!=='123456'){AU.err='That code is not right. Check your email and try again.';render();$('lgCode')?.focus();return}
+      AS=(AU.email===DEMO?S.merchants[0]:S.merchants.find(x=>(x.email||'').toLowerCase()===AU.email)).id;AU={step:'in',email:AU.email,err:''};render();scrollTo(0,0);return}
+    if(a==='resend'){toast('New code sent to '+AU.email);return}
+    if(a==='back'){AU={step:'email',email:AU.email,err:''};render();return}
+    if(a==='out'){AU={step:'email',email:DEMO,err:''};AS=null;render();return}
+    if(!m)return;
+    if(a==='seen')m.nudges.forEach(x=>x.seen=true);
+    if(a==='form'){const s=SG(b.dataset.s);ss(m,s.id).s='review';log(m,'Merchant submitted '+s.name);toast('Submitted. BlinqPay '+s.dept.toLowerCase()+' will review.')}
+    if(a==='nda'){const v=$('ndaMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){toast("Enter the signer's email");return}
+      m.signer=v;ss(m,b.dataset.s).s='review';log(m,'NDA requested for '+v);toast('NDA sent to '+v)}
+    if(a==='plan'){const s=SG(b.dataset.s);m.plan=b.dataset.p;ss(m,s.id).s='review';log(m,'Merchant chose '+m.plan+' plan');toast(m.plan+' plan selected')}
+    render();
+  };
+  document.body.addEventListener('click',e=>{if(e.target.closest('form'))return;H(e)});
+  document.body.addEventListener('go',H);
+}
+function start(d){if(d&&d.merchants){S=d;AS=d.as||null;AU=d.au||AU}else S=seedData();bind();render()}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>

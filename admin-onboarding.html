@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Merchant onboarding admin</title>
+<meta name="claude:search" content="An admin console for tracking merchant onboarding on an embedded finance platform. A sidebar leads to an overview of delayed and at-risk merchants, a merchant list with detail pages for signing off steps, reviewing documents, confirming go-live dates and nudging merchants, and separate settings pages for onboarding steps, billing start rules and automatic reminders. Clean light back-office dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#f6f6f7;--card:#ffffff;--ink:#0b0b0c;--mute:#6b6b73;--line:#e6e6ea;
+--blue:#2f4fd8;--bluebg:#ebefff;--red:#c8231a;--redbg:#fdeeec;--amb:#9a5700;--ambbg:#fff4de;--grn:#0b7a43;--grnbg:#e5f6ed;--r:3px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+select,input[type=text],input[type=email],input[type=number],input[type=date],textarea{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;min-height:42px;font-size:16px}
+textarea{width:100%;resize:vertical}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:var(--r);padding:0 14px;min-height:40px;font-weight:500;font-size:14px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.note{font-size:13px;color:var(--mute)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;font-weight:600;letter-spacing:-.02em;margin:0}
+h2{font-size:18px;margin:0 0 12px;font-weight:600}
+h3{font-size:15px;margin:0 0 8px;font-weight:600}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:var(--r);background:var(--panel);color:var(--mute);white-space:nowrap}
+.badge.blu{background:var(--bluebg);color:var(--blue)}
+.badge.red{background:var(--redbg);color:var(--red)}
+.badge.amb{background:var(--ambbg);color:var(--amb)}
+.badge.grn{background:var(--grnbg);color:var(--grn)}
+.bar{height:6px;background:var(--line);border-radius:var(--r);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);border-radius:var(--r)}
+.bar.red i{background:var(--red)}.bar.amb i{background:var(--amb)}.bar.grn i{background:var(--grn)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:20px;background:var(--card)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+
+html,body{height:100%}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+nav.side{border-right:1px solid var(--line);background:var(--panel);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.logo{font-weight:700;font-size:16px;padding:0 10px 20px}
+.logo span{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.navh{font-size:12px;color:var(--mute);font-weight:600;padding:14px 10px 6px}
+nav.side a{display:flex;align-items:center;gap:10px;padding:0 10px;min-height:38px;border-radius:var(--r);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+nav.side a:hover{background:#ececef}
+nav.side a[aria-current=page]{background:#fff;box-shadow:0 0 0 1px var(--line)}
+nav.side a .ct{margin-left:auto;font-size:12px;color:var(--mute)}
+nav.side svg{flex:none;color:var(--mute)}
+main{padding:32px max(16px,3.5vw) 64px;max-width:1180px;width:100%}
+.ph{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:24px}
+.ph>div:first-child{margin-right:auto}
+.ph p{margin:6px 0 0}
+.crumb{font-size:14px;color:var(--mute);text-decoration:none;display:inline-block;margin-bottom:8px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.kpi{border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;text-align:left;background:#fff}
+.kpi .v{font-size:32px;font-weight:600;line-height:1.1;letter-spacing:-.02em}
+.kpi .l{font-size:13px;color:var(--mute)}
+.kpi.red .v{color:var(--red)}.kpi.amb .v{color:var(--amb)}.kpi.blu .v{color:var(--blue)}
+.two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.stackc{display:grid;gap:24px}
+.pipe .r{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 2.5em;gap:12px;align-items:center;font-size:14px;padding:5px 0}
+.pipe .trk{height:14px;display:flex;gap:2px;background:var(--panel);border-radius:var(--r)}
+.pipe .trk i{display:block;height:100%;border-radius:var(--r);min-width:4px}
+.o{background:var(--blue)}.w{background:var(--amb)}.x{background:var(--red)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:12px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+.list li:first-child{border-top:0;padding-top:0}
+.list .nm{flex:1;min-width:140px}
+.list .nm small{display:block;color:var(--mute);font-size:13px}
+.lnk{background:none;border:0;padding:0;font-weight:600;text-align:left;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input{flex:1;min-width:200px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--panel)}
+td small{display:block;color:var(--mute);font-size:13px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:14px;margin:0 0 16px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500}
+.fld{display:block;margin-bottom:16px}
+.fld>span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.fld input,.fld select,.fld textarea{width:100%}
+.fld .note{margin-top:4px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button,.chips label{border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:0 10px;min-height:32px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.log{font-size:13px;color:var(--mute);max-height:260px;overflow:auto}
+.log div{padding:8px 0;border-top:1px solid var(--line)}
+.log div:first-child{border-top:0;padding-top:0}
+.log b{color:var(--ink);font-weight:500;margin-right:6px}
+.slist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.slist button{width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:var(--r);padding:10px 12px;display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;align-items:start}
+.slist button[aria-current=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.slist .num{font-size:13px;color:var(--mute);padding-top:1px}
+.slist small{grid-column:2;color:var(--mute);font-size:13px}
+.switch{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;min-height:44px}
+.switch input{width:18px;height:18px}
+.sect{margin-top:8px}
+.checks{display:grid;gap:0;border:1px solid var(--line);border-radius:var(--r)}
+.checks label{display:flex;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:14px;min-height:44px;cursor:pointer}
+.checks label:first-child{border-top:0}
+.checks input{width:18px;height:18px;flex:none;margin:0}
+.crow{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:auto minmax(0,1fr) 110px;gap:12px;align-items:center}
+.crow:first-child{border-top:0}
+.crow input[type=checkbox]{width:18px;height:18px;margin:0}
+.crow .nm small{display:block;color:var(--mute);font-size:13px}
+.crow.off .nm{opacity:.45}
+.crow details{grid-column:2/-1}
+.crow summary{font-size:13px;color:var(--mute);cursor:pointer}
+.crow textarea{margin-top:6px;font-size:14px}
+.radios{display:grid;gap:8px;margin-bottom:16px}
+.radios label{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer;font-size:14px}
+.radios label small{display:block;color:var(--mute);font-size:13px}
+.radios input{margin-top:3px}
+.share{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.share code{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
+.btn.icon{width:42px;min-height:42px;padding:0}
+.banner{border:1px solid var(--grnbg);background:var(--grnbg);border-radius:var(--r);padding:12px 16px;margin-bottom:20px;font-size:14px}
+@media(max-width:980px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.crow{grid-template-columns:auto minmax(0,1fr)}.crow .days{grid-column:2}}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}nav.side{position:static;height:auto;display:flex;gap:4px;overflow-x:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}.logo,.navh{display:none}nav.side a{flex:none}nav.side a .ct{margin-left:4px}.pipe .r{grid-template-columns:minmax(0,1fr) 2.5em}.pipe .trk{grid-column:1/-1;grid-row:2}.row2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="shell">
+<nav class="side" aria-label="Admin" id="nav"></nav>
+<main id="app"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const KYB=["Certificate of incorporation","Memorandum and articles of association","Register of directors","Register of shareholders","Ultimate beneficial owner declaration","Director ID documents","Director proof of address","Business proof of address","Tax registration certificate","Operating licence (if regulated)","AML/CFT policy","KYC and customer due diligence policy","Last 6 months' bank statements","Latest audited financial statements","Organisation chart","Website and terms of service","Privacy policy","Board resolution to onboard","Source of funds statement","Compliance officer details"];
+const PLANS=[["Launch","Getting started"],["Growth","Scaling volumes"],["Scale","High volume"],["Enterprise","Custom terms, operations will call you"]];
+const DEPTS=["Operations","Compliance","Product","Engineering","Finance"];
+const DEF_STAGES=[
+ {id:"acct",name:"Create your account",who:"Merchant",dept:"Operations",sla:1,kind:"form",desc:"Company details, country, and who signs on your behalf.",docs:[],req:[]},
+ {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"form",desc:"Use case, expected transaction profile, marketing and compliance questions, including the AML questionnaire and attestation.",docs:[],req:["acct"]},
+ {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"We email the NDA to your signer for e-signature.",docs:[],req:["quest"]},
+ {id:"plan",name:"Choose a plan",who:"Merchant",dept:"Operations",sla:3,kind:"plan",desc:"Pick the plan that fits your use case. Enterprise requests get a call from operations.",docs:[],req:["nda"]},
+ {id:"comm",name:"Agree commercials and pay setup fee",who:"Merchant",dept:"Finance",sla:7,kind:"docs",desc:"Sign the commercial agreement and pay the setup fee. This must be done before API integration starts.",docs:["Signed commercial agreement","Setup fee payment"],req:["plan"]},
+ {id:"kyb",name:"Complete business onboarding",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
+ {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"docs",desc:"Build and test in the sandbox, then share your production details.",docs:["Sandbox test report","Production webhook URL","Production IP allowlist"],req:["comm"]},
+ {id:"live",name:"Go live",who:"BlinqPay",dept:"Engineering",sla:2,kind:"none",desc:"Final checks, then production keys are issued and your go-live date is recorded for billing.",docs:[],req:["kyb","api"]}
+];
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const addM=(d,n)=>{const x=new Date(d);x.setMonth(x.getMonth()+n);return x};
+const diff=(a,b)=>Math.round((a-b)/864e5);
+const fmt=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const ago=n=>ds(add(today(),-n));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const first=s=>String(s).split(' ')[0];
+const $=id=>document.getElementById(id);
+
+function mk(id,name,country,contact,o){
+  const st={},docs={};
+  DEF_STAGES.forEach(s=>{
+    if(o.done?.[s.id]!=null)st[s.id]={s:'done',start:ago(o.done[s.id]+s.sla),done:ago(o.done[s.id])};
+    else if(o.act?.[s.id])st[s.id]={s:o.act[s.id][0],start:ago(o.act[s.id][1])};
+    else st[s.id]={s:'locked'};
+    const g=o.got?.[s.id]??(st[s.id].s==='review'?s.docs.length:0);
+    s.docs.forEach((d,j)=>docs[d]=st[s.id].s==='done'?'approved':j<g?(j%5===4?'uploaded':'approved'):'missing');
+  });
+  const log=Object.entries(st).filter(([,v])=>v.start).map(([k,v])=>({d:v.done||v.start,t:(v.done?'Signed off ':'Opened ')+DEF_STAGES.find(s=>s.id===k).name})).sort((a,b)=>a.d<b.d?1:-1);
+  return {id,name,country,contact,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
+}
+function seedData(){
+  return {rule:{anchor:'sign',months:2,remind:3,auto:true},
+    stages:JSON.parse(JSON.stringify(DEF_STAGES)),
+    merchants:[
+      mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16}}),
+      mk('m2','Tundra Mart','Ghana','Kofi Mensah',{done:{acct:9},act:{quest:['open',8]},nudges:[{d:ago(2),t:'Hi Kofi, your business questionnaire is still open. It takes about 15 minutes and unlocks your NDA.',seen:false,by:'Operations'}]}),
+      mk('m3','Arcadia Travel','United Kingdom','Priya Shah',{plan:'Enterprise',done:{acct:12,quest:9,nda:5},act:{plan:['review',2],kyb:['open',5]},got:{kyb:5}}),
+      mk('m4','Ferro Payroll','Nigeria','Tunde Bello',{plan:'Scale',done:{acct:16,quest:13,nda:9,plan:4},act:{comm:['open',4],kyb:['open',9]},got:{kyb:11,comm:1}}),
+      mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]}}),
+      mk('m6','Orbit Rides','Nigeria','Chidi Eze',{plan:'Growth',done:{acct:70,quest:66,nda:62,plan:59,comm:50,kyb:30,api:1},act:{live:['review',1]}}),
+      mk('m7','Kiva Remit','Ghana','Esi Owusu',{plan:'Scale',done:{acct:120,quest:116,nda:112,plan:109,comm:100,kyb:80,api:40,live:36}})
+    ]};
+}
+let S;
+const M=id=>S.merchants.find(m=>m.id===id);
+const SG=id=>S.stages.find(s=>s.id===id);
+const ss=(m,id)=>m.st[id]||(m.st[id]={s:'locked'});
+const stagesOf=m=>S.stages.filter(s=>!(m.skip||[]).includes(s.id));
+const slaOf=(m,s)=>m.sla?.[s.id]??s.sla;
+const docsOf=(m,s)=>s?[...s.docs,...(m.extra?.[s.id]||[])]:[];
+const reqOf=(m,s,seen={})=>[...new Set(s.req.filter(q=>SG(q)&&!seen[q]).flatMap(q=>{seen[q]=1;return (m.skip||[]).includes(q)?reqOf(m,SG(q),seen):[q]}))];
+const lastStage=m=>{const a=stagesOf(m);return a[a.length-1]};
+const isLive=m=>ss(m,lastStage(m).id).s==='done';
+const active=m=>stagesOf(m).filter(s=>['open','review'].includes(ss(m,s.id).s));
+const el=(m,s)=>diff(today(),pd(ss(m,s.id).start));
+const dst=(m,d)=>m.docs[d]||'missing';
+const nAp=(m,s)=>docsOf(m,s).filter(d=>dst(m,d)==='approved').length;
+const log=(m,t)=>m.log.unshift({d:ds(today()),t});
+function sstat(m,s){const d=el(m,s),l=slaOf(m,s);if(d>l)return{k:'delayed',t:'Delayed '+(d-l)+'d',c:'red'};if(d>=Math.ceil(l*.75))return{k:'risk',t:'At risk',c:'amb'};return{k:'ok',t:'On track',c:'grn'}}
+function status(m){
+  if(isLive(m))return{k:'live',t:'Live',c:'grn'};
+  const a=active(m).map(s=>sstat(m,s));
+  return a.find(x=>x.k==='delayed')&&{k:'delayed',t:'Delayed',c:'red'}||a.find(x=>x.k==='risk')||{k:'ok',t:'On track',c:'grn'};
+}
+function finish(m,id,memo={}){
+  if(memo[id])return memo[id];const s=SG(id),x=ss(m,id);let r;
+  if(!s)return today();
+  if(x.s==='done')r=pd(x.done);
+  else if(x.start){const l=slaOf(m,s),n=docsOf(m,s).length,e=add(pd(x.start),l);r=e>today()?e:add(today(),Math.max(1,Math.ceil(l*(n?1-nAp(m,s)/n:.25))))}
+  else{let b=today();reqOf(m,s).forEach(q=>{const f=finish(m,q,memo);if(f>b)b=f});r=add(b,slaOf(m,s))}
+  return memo[id]=r;
+}
+const estLive=m=>finish(m,lastStage(m).id);
+const golive=m=>isLive(m)?pd(ss(m,lastStage(m).id).done):m.goLive?pd(m.goLive):estLive(m);
+const months=m=>m.ramp??S.rule.months;
+const signId=m=>stagesOf(m).some(s=>s.id==='comm')?'comm':null;
+function firstBill(m){const base=S.rule.anchor==='sign'&&signId(m)?finish(m,'comm'):golive(m);return addM(base,months(m))}
+const billSure=m=>S.rule.anchor==='sign'&&signId(m)?ss(m,'comm').s==='done':isLive(m);
+function unlock(m){
+  let ch=1;while(ch){ch=0;stagesOf(m).forEach(s=>{const x=ss(m,s.id);if(x.s==='locked'&&reqOf(m,s).every(q=>ss(m,q).s==='done')){x.s=s.who==='BlinqPay'?'review':'open';x.start=ds(today());log(m,'Unlocked '+s.name);ch=1}})}
+}
+function checkDocs(m,s){const x=ss(m,s.id),D=docsOf(m,s);if(x.s==='open'&&D.length&&D.every(d=>['uploaded','approved'].includes(dst(m,d)))){x.s='review';log(m,s.name+': all documents in, waiting on '+s.dept)}}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2400)}
+const IC={check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>',
+ clock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ flag:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+ bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>'};
+const DL={missing:['Needed',''],uploaded:['In review','blu'],approved:['Approved','grn'],rejected:['Re-upload','red']};
+const SL={locked:['Upcoming',''],open:['Open','blu'],review:['In review','amb'],done:['Done','grn']};
+
+let V={page:'overview',mid:null,step:null,q:'',filter:'all',dept:''};
+const hot=window.claude?.hot;
+function save(){hot?.snapshot?.(()=>({...S,v:V}))}
+const NI={overview:'<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>',merchants:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.5 3.5 5.2"/>',steps:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.5"/><circle cx="4.5" cy="12" r="1.5"/><circle cx="4.5" cy="18" r="1.5"/>',billing:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 10h18M7 15h4"/>',new:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',reminders:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/>'};
+const ico=k=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${NI[k]}</svg>`;
+const onb=()=>S.merchants.filter(m=>!isLive(m));
+const waitingUs=m=>active(m).some(s=>ss(m,s.id).s==='review');
+function nextAuto(m){const o=active(m).find(s=>ss(m,s.id).s==='open');if(!o||!S.rule.auto)return null;const ln=m.nudges[0];const b=ln?pd(ln.d):pd(ss(m,o.id).start);const d=add(b,S.rule.remind);return{d:d<today()?today():d,s:o}}
+
+function nav(){
+  const cur=V.page==='merchant'?'merchants':V.page,n=onb().length;
+  const a=(k,t,c)=>`<a href="#${k}" ${cur===k?'aria-current="page"':''}>${ico(k)}${t}${c!=null?`<span class="ct">${c}</span>`:''}</a>`;
+  $('nav').innerHTML=`<div class="logo">BlinqPay<span>Embedded finance admin</span></div>
+  <div class="navh">Onboarding</div>${a('overview','Overview')}${a('merchants','Merchants',n)}${a('new','New onboarding')}
+  <div class="navh">Settings</div>${a('steps','Onboarding steps')}${a('billing','Billing')}${a('reminders','Reminders')}`;
+}
+const NEWBTN='<a class="btn pri" href="#new" style="text-decoration:none">New onboarding</a>';
+const head=(t,sub,right='')=>`<div class="ph"><div><h1>${t}</h1>${sub?`<p class="note">${sub}</p>`:''}</div>${right}</div>`;
+
+function pOverview(){
+  const on=onb(),c=k=>on.filter(m=>status(m).k===k).length,us=on.filter(waitingUs).length;
+  const K=[['In onboarding',on.length,'','all'],['Delayed',c('delayed'),'red','delayed'],['At risk',c('risk'),'amb','risk'],['Waiting on BlinqPay',us,'blu','us']];
+  const pipe=S.stages.map(s=>{const a=on.filter(m=>['open','review'].includes(ss(m,s.id).s)),t=Math.max(on.length,1);
+    const x=a.filter(m=>sstat(m,s).k==='delayed').length,o=a.filter(m=>ss(m,s.id).s==='open'&&sstat(m,s).k!=='delayed').length,w=a.length-x-o;
+    return `<div class="r"><span>${esc(s.name)}</span><div class="trk">${o?`<i class="o" style="width:${o/t*100}%"></i>`:''}${w?`<i class="w" style="width:${w/t*100}%"></i>`:''}${x?`<i class="x" style="width:${x/t*100}%"></i>`:''}</div><span class="note">${a.length}</span></div>`}).join('');
+  const att=on.filter(m=>status(m).k!=='ok').sort((a,b)=>(status(a).k==='delayed'?0:1)-(status(b).k==='delayed'?0:1));
+  const ul=att.map(m=>{const s=active(m).map(s=>[s,sstat(m,s)]).sort((a,b)=>(el(m,b[0])-slaOf(m,b[0]))-(el(m,a[0])-slaOf(m,a[0])))[0];
+    return `<li><span class="nm"><button class="lnk" data-act="open" data-id="${m.id}">${esc(m.name)}</button><small>${esc(s[0].name)} · ${el(m,s[0])} of ${slaOf(m,s[0])} days · ${ss(m,s[0].id).s==='review'?'waiting on '+esc(s[0].dept):'waiting on merchant'}</small></span><span class="badge ${s[1].c}">${s[1].t}</span>${ss(m,s[0].id).s==='open'?`<button class="btn sm" data-act="open" data-id="${m.id}" data-nudge="1">Nudge</button>`:''}</li>`}).join('');
+  const soon=on.map(m=>[m,golive(m)]).sort((a,b)=>a[1]-b[1]).slice(0,4);
+  return head('Overview',`${on.length} merchants onboarding · ${S.merchants.length-on.length} live`,NEWBTN)+`
+  <div class="kpis">${K.map(k=>`<button class="kpi ${k[2]}" data-act="kpi" data-f="${k[3]}"><div class="v">${k[1]}</div><div class="l">${k[0]}</div></button>`).join('')}</div>
+  <div class="two">
+    <section class="card pipe"><h2>Where merchants are</h2>${pipe}<div class="key"><span><i class="o"></i>Waiting on merchant</span><span><i class="w"></i>Waiting on BlinqPay</span><span><i class="x"></i>Past target days</span></div></section>
+    <div class="stackc">
+      <section class="card"><h2>Needs attention</h2>${ul?`<ul class="list">${ul}</ul>`:'<p class="note">Everyone is on track.</p>'}</section>
+      <section class="card"><h2>Next go-lives</h2><ul class="list">${soon.map(([m,d])=>`<li><span class="nm"><button class="lnk" data-act="open" data-id="${m.id}">${esc(m.name)}</button></span><span class="note">${fmt(d)}${m.goLive?'':' (est.)'}</span></li>`).join('')}</ul></section>
+    </div>
+  </div>`;
+}
+function pMerchants(){
+  const q=V.q.toLowerCase(),RK={delayed:0,risk:1,ok:2,live:3};
+  const rows=S.merchants.filter(m=>{const k=status(m).k;
+    if(V.filter==='us'&&!waitingUs(m))return false;
+    if(['delayed','risk','ok','live'].includes(V.filter)&&k!==V.filter)return false;
+    if(V.dept&&!active(m).some(s=>s.dept===V.dept))return false;
+    return !q||(m.name+' '+m.country+' '+m.contact).toLowerCase().includes(q)}).sort((a,b)=>RK[status(a).k]-RK[status(b).k]);
+  const F=[['all','All statuses'],['delayed','Delayed'],['risk','At risk'],['ok','On track'],['us','Waiting on BlinqPay'],['live','Live']];
+  return head('Merchants','Select a merchant to sign off steps, review documents or send a nudge.',NEWBTN)+`
+  <div class="tools"><input type="text" id="q" placeholder="Search merchants" aria-label="Search merchants" value="${esc(V.q)}">
+   <select id="fSel" aria-label="Status">${F.map(f=>`<option value="${f[0]}" ${V.filter===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select>
+   <select id="dSel" aria-label="Team"><option value="">All teams</option>${DEPTS.map(d=>`<option ${V.dept===d?'selected':''}>${d}</option>`).join('')}</select></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Merchant</th><th>Current step</th><th>Status</th><th>Go-live</th><th>First bill</th></tr></thead><tbody>
+  ${rows.map(m=>{const L=isLive(m),a=active(m),st=status(m);
+    return `<tr data-act="open" data-id="${m.id}"><td><button class="lnk" data-act="open" data-id="${m.id}">${esc(m.name)}</button><small>${esc(m.country)}${m.plan?' · '+esc(m.plan):''}</small></td>
+    <td>${L?'Live':a.map(s=>`${esc(s.name)}<small>${ss(m,s.id).s==='review'?'Waiting on '+esc(s.dept):'Waiting on merchant'} · ${el(m,s)} of ${slaOf(m,s)} days</small>`).join('<div style="height:6px"></div>')}</td>
+    <td><span class="badge ${st.c}">${st.t}</span></td><td>${fmt(golive(m))}<small>${L?'Actual':m.goLive?'Confirmed':'Estimate'}</small></td><td>${fmt(firstBill(m))}<small>${billSure(m)?'Set':'Expected'}</small></td></tr>`}).join('')||'<tr><td colspan="5" class="note">No merchants match.</td></tr>'}
+  </tbody></table></div>`;
+}
+function TPL(m){
+  const open=active(m).filter(s=>ss(m,s.id).s==='open'),s=open[0],fn=first(m.contact);
+  const need=open.flatMap(s=>docsOf(m,s).filter(d=>['missing','rejected'].includes(dst(m,d))));
+  return [need.length&&['Missing documents',`Hi ${fn}, we're still waiting on ${need.slice(0,3).join(', ')}${need.length>3?` and ${need.length-3} more`:''}. Please upload them in your onboarding portal so we can keep you on track.`],
+   s&&['Step reminder',`Hi ${fn}, "${s.name}" is open in your onboarding portal. Finishing it keeps you on track to go live on ${fmt(golive(m))}.`],
+   ['Offer help',`Hi ${fn}, your onboarding hasn't moved in a few days. Is anything blocking you? Reply here and the right team will help.`]].filter(Boolean)}
+function pMerchant(){
+  const m=M(V.mid);if(!m){V.page='merchants';return pMerchants()}
+  const L=isLive(m),st=status(m),act=active(m),na=nextAuto(m);
+  const steps=stagesOf(m).map((s,i)=>{const x=ss(m,s.id);
+    return `<li><span class="nm">${i+1}. ${esc(s.name)}<small>${esc(s.dept)}${x.s==='done'?' · signed off '+fmt(pd(x.done)):x.start?' · '+el(m,s)+' of '+slaOf(m,s)+' days':''}</small></span><span class="badge ${SL[x.s][1]}">${SL[x.s][0]}</span>${['open','review'].includes(x.s)?`<button class="btn sm pri" data-act="sign" data-s="${s.id}">Sign off</button>`:''}${x.s==='done'?`<button class="btn sm" data-act="reopen" data-s="${s.id}">Reopen</button>`:''}</li>`}).join('');
+  const docs=act.filter(s=>docsOf(m,s).length).map(s=>{const D=docsOf(m,s),pend=D.filter(d=>dst(m,d)==='uploaded'),miss=D.filter(d=>['missing','rejected'].includes(dst(m,d)));
+    return `<h3 class="sect">${esc(s.name)} <span class="note">· ${nAp(m,s)}/${D.length} approved</span></h3>${pend.length?`<ul class="list">${pend.map(d=>`<li><span class="nm">${esc(d)}${m.files[d]?`<small>${esc(m.files[d])}</small>`:''}</span><button class="btn sm" data-act="rj" data-doc="${esc(d)}">Reject</button><button class="btn sm pri" data-act="ap" data-doc="${esc(d)}">Approve</button></li>`).join('')}</ul>`:'<p class="note" style="margin:0">Nothing waiting for review.</p>'}${miss.length?`<p class="note">${miss.length} not uploaded yet.</p>`:''}`}).join('');
+  return `<a class="crumb" href="#merchants">← Merchants</a>`+(V.made===m.id?`<div class="banner">Onboarding created for ${esc(m.name)}. Email the invite or copy the link to share with ${esc(first(m.contact))}.</div>`:'')+head(esc(m.name),`${esc(m.contact)}${m.email?' · '+esc(m.email):''} · ${esc(m.country)}${m.useCase?' · '+esc(m.useCase):''} · ${m.plan?esc(m.plan)+' plan':'No plan yet'}${(m.skip?.length||Object.keys(m.sla||{}).length||Object.keys(m.extra||{}).length)?' · Custom steps':''}`,`<span class="badge ${st.c}">${st.t}</span>`)+`
+  <div class="two">
+    <div class="stackc">
+      <section class="card"><h2>Steps</h2><p class="note" style="margin:-6px 0 12px">A step unlocks for the merchant once the steps before it are signed off.</p><ul class="list">${steps}</ul></section>
+      ${docs?`<section class="card"><h2>Documents to review</h2>${docs}</section>`:''}
+    </div>
+    <div class="stackc">
+      ${L?'':`<section class="card"><h2>Share with merchant</h2><div class="share"><code id="lnk">${esc(link(m))}</code><button class="btn icon" data-act="copy" aria-label="Copy link" title="Copy link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="1.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button><button class="btn icon" data-act="mailed" aria-label="Email invite to ${esc(m.email)}" title="Email invite to ${esc(m.email)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></button></div>${m.invited?`<p class="note" style="margin:8px 0 0">Invite sent ${fmt(pd(m.invited))}</p>`:''}</section>`}
+      ${L?'':`<section class="card"><h2>Nudge merchant</h2><div class="chips" style="margin-bottom:10px">${TPL(m).map((t,i)=>`<button data-act="tpl" data-i="${i}">${t[0]}</button>`).join('')}</div>
+        <textarea id="nudgeTx" rows="4" aria-label="Message" placeholder="Write a message to the merchant"></textarea>
+        <div class="acts" style="margin-top:10px"><select id="nudgeBy" aria-label="Send as team">${DEPTS.map(d=>`<option ${act[0]?.dept===d?'selected':''}>${d}</option>`).join('')}</select><button class="btn pri" data-act="nudge">Send nudge</button></div>
+        <p class="note" style="margin:8px 0 0">Appears at the top of the merchant's portal.${na?` Next automatic reminder ${fmt(na.d)}.`:''}</p></section>`}
+      <section class="card"><h2>Dates and billing</h2>
+        <dl class="kv"><dt>${L?'Went live':'Go-live'}</dt><dd>${fmt(golive(m))}${L?'':m.goLive?' (confirmed)':' (estimate)'}</dd><dt>First bill</dt><dd>${fmt(firstBill(m))}${billSure(m)?'':' (expected)'}</dd><dt>Grace period</dt><dd>${months(m)} months after ${S.rule.anchor==='sign'?'agreement signed':'go-live'}${m.ramp!=null?' (custom)':''}</dd></dl>
+        ${L?'':`<label class="fld"><span>Confirm go-live date</span><div class="acts"><input type="date" id="glDate" value="${m.goLive}" style="flex:1"><button class="btn" data-act="gl">Save</button>${m.goLive?'<button class="btn" data-act="glclr">Use estimate</button>':''}</div><div class="note">Estimate: ${fmt(estLive(m))}</div></label>`}
+        <label class="fld" style="margin:0"><span>Custom grace period (months)</span><div class="acts"><input type="number" min="0" max="12" id="rampIn" value="${m.ramp??''}" placeholder="Default ${S.rule.months}" style="flex:1"><button class="btn" data-act="ramp">Save</button></div></label></section>
+      <section class="card"><h2>Activity</h2><div class="log">${m.log.map(l=>`<div><b>${fmt(pd(l.d))}</b>${esc(l.t)}</div>`).join('')}</div></section>
+    </div>
+  </div>`;
+}
+const COUNTRIES=["Nigeria", "Ghana", "Kenya", "South Africa", "Egypt", "Morocco", "Côte d'Ivoire", "Senegal", "Cameroon", "Rwanda", "Uganda", "Tanzania", "Zambia", "Ethiopia", "United Kingdom", "United States", "Canada", "United Arab Emirates", "Germany", "France", "Netherlands", "Ireland", "India", "Other"];
+const USES=["Collections","Payouts","Remittance","Card issuance","Virtual accounts and wallets","Other"];
+const link=m=>'https://onboarding.blinqpay.com/start/'+(m.token||(m.token=Math.random().toString(36).slice(2,10)));
+const mailto=m=>'mailto:'+encodeURIComponent(m.email||'')+'?subject='+encodeURIComponent('Your BlinqPay onboarding link')+'&body='+encodeURIComponent(invite(m));
+const invite=m=>`Hi ${first(m.contact)},\n\nWelcome to BlinqPay embedded finance. Use this link to start your onboarding, see where you are at any time, and upload the documents we need:\n${link(m)}\n\nYour first step is "${stagesOf(m)[0]?.name||''}". Reply to this email if you have any questions.\n\nBlinqPay Operations`;
+function blankNew(){return{name:'',contact:'',email:'',country:'',use:'',plan:'',mode:'std',skip:[],sla:{},extra:{}}}
+function pNew(){
+  const f=V.nf||(V.nf=blankNew());
+  const rows=S.stages.map((s,i)=>{const on=!f.skip.includes(s.id);
+    return `<div class="crow ${on?'':'off'}"><input type="checkbox" data-nf-skip="${s.id}" ${on?'checked':''} aria-label="Include ${esc(s.name)}" ${i===S.stages.length-1?'disabled':''}>
+    <span class="nm"><b>${i+1}. ${esc(s.name)}</b><small>${esc(s.dept)} · ${s.docs.length?s.docs.length+' documents':'no documents'}${i===S.stages.length-1?' · always included':''}</small></span>
+    <label class="days"><span class="note">Target days</span><input type="number" min="1" data-nf-sla="${s.id}" value="${f.sla[s.id]??s.sla}" ${on?'':'disabled'} style="width:100%"></label>
+    ${on?`<details ${f.extra[s.id]?.length?'open':''}><summary>Extra documents for this merchant${f.extra[s.id]?.length?' ('+f.extra[s.id].length+')':''}</summary><textarea rows="2" data-nf-extra="${s.id}" placeholder="One per line">${esc((f.extra[s.id]||[]).join('\n'))}</textarea></details>`:''}</div>`}).join('');
+  return `<a class="crumb" href="#merchants">← Merchants</a>`+head('New onboarding','Set up a merchant and get a link to share with them. The first step opens as soon as you create it.')+`
+  <div class="two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)">
+    <section class="card"><h2>Merchant</h2>
+      <label class="fld"><span>Business name</span><input type="text" id="nfName" data-nf="name" value="${esc(f.name)}" autocomplete="organization"></label>
+      <div class="row2"><label class="fld"><span>Contact name</span><input type="text" id="nfContact" data-nf="contact" value="${esc(f.contact)}" autocomplete="name"></label>
+      <label class="fld"><span>Contact email</span><input type="email" id="nfEmail" data-nf="email" value="${esc(f.email)}" autocomplete="email"></label></div>
+      <div class="row2"><label class="fld"><span>Country</span><select id="nfCountry" data-nf="country"><option value="">Select</option>${COUNTRIES.map(c=>`<option ${f.country===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+      <label class="fld"><span>Use case</span><select id="nfUse" data-nf="use"><option value="">Select</option>${USES.map(u=>`<option ${f.use===u?'selected':''}>${u}</option>`).join('')}</select></label></div>
+      <label class="fld" style="margin:0"><span>Plan</span><select id="nfPlan" data-nf="plan"><option value="">Merchant chooses in the portal</option>${PLANS.map(p=>`<option ${f.plan===p[0]?'selected':''}>${p[0]}</option>`).join('')}</select><div class="note">Pre-selecting a plan marks “Choose a plan” as done.</div></label>
+    </section>
+    <section class="card"><h2>Steps</h2>
+      <div class="radios">
+        <label><input type="radio" name="nfMode" id="nfStd" value="std" ${f.mode==='std'?'checked':''}><span><b>Use the standard steps</b><small>All ${S.stages.length} steps with their usual target days and documents.</small></span></label>
+        <label><input type="radio" name="nfMode" id="nfCus" value="custom" ${f.mode==='custom'?'checked':''}><span><b>Customise for this merchant</b><small>Skip steps, change target days or ask for extra documents to fit their use case.</small></span></label>
+      </div>
+      ${f.mode==='custom'?`<div>${rows}</div>`:''}
+    </section>
+  </div>
+  <div class="acts" style="margin-top:24px;justify-content:flex-end"><button class="btn" data-act="nfreset">Clear</button><button class="btn pri" data-act="create">Create onboarding</button></div>`;
+}
+function createMerchant(){
+  const f=V.nf;
+  if(!f.name.trim()){toast('Add the business name');$('nfName')?.focus();return}
+  if(!/^\S+@\S+\.\S+$/.test(f.email.trim())){toast('Add a valid contact email');$('nfEmail')?.focus();return}
+  const id='m'+Date.now().toString(36),cus=f.mode==='custom';
+  const m={id,name:f.name.trim(),contact:f.contact.trim()||f.email.trim(),email:f.email.trim(),country:f.country.trim()||'Not set',useCase:f.use,st:{},docs:{},files:{},plan:f.plan,signer:'',nudges:[],goLive:'',ramp:null,log:[],
+    skip:cus?f.skip.slice():[],sla:{},extra:{}};
+  if(cus){S.stages.forEach(s=>{const v=f.sla[s.id];if(v!=null&&v!==s.sla)m.sla[s.id]=v;if(f.extra[s.id]?.length)m.extra[s.id]=f.extra[s.id].slice()})}
+  log(m,'Onboarding created'+(cus?' with custom steps':''));
+  if(f.plan&&SG('plan')&&!m.skip.includes('plan')){m.st.plan={s:'done',start:ds(today()),done:ds(today())};log(m,'Plan set to '+f.plan+' by admin')}
+  unlock(m);link(m);S.merchants.unshift(m);V.nf=null;V.made=id;V.mid=id;go('merchant-'+id);
+}
+function pSteps(){
+  if(!SG(V.step))V.step=S.stages[0].id;
+  const s=SG(V.step),i=S.stages.indexOf(s);
+  return head('Onboarding steps','The steps every merchant goes through. Changes apply to all merchants.','<button class="btn pri" data-act="addst">Add step</button>')+`
+  <div class="two" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+    <ol class="slist">${S.stages.map((o,j)=>`<li><button data-act="pick" data-s="${o.id}" aria-current="${o.id===s.id}"><span class="num">${j+1}</span><b>${esc(o.name)}</b><small>${esc(o.dept)} · ${o.sla} day${o.sla===1?'':'s'}${o.docs.length?' · '+o.docs.length+' docs':''}</small></button></li>`).join('')}</ol>
+    <section class="card"><h2>Step ${i+1}</h2>
+      <label class="fld"><span>Name</span><input type="text" id="fName" data-f="name" value="${esc(s.name)}"></label>
+      <label class="fld"><span>What the merchant sees</span><textarea id="fDesc" data-f="desc" rows="2">${esc(s.desc)}</textarea></label>
+      <div class="row2">
+        <label class="fld"><span>Who acts</span><select id="fWho" data-f="who">${['Merchant','BlinqPay'].map(o=>`<option ${o===s.who?'selected':''}>${o}</option>`).join('')}</select></label>
+        <label class="fld"><span>Team that signs off</span><select id="fDept" data-f="dept">${DEPTS.map(o=>`<option ${o===s.dept?'selected':''}>${o}</option>`).join('')}</select></label>
+      </div>
+      <label class="fld"><span>Target days</span><input type="number" min="1" id="fSla" data-f="sla" value="${s.sla}"><div class="note">Merchants are at risk at 75% of this and delayed after it.</div></label>
+      <div class="fld"><span>Unlocks after</span><div class="checks">${S.stages.filter(o=>o.id!==s.id).map(o=>`<label><input type="checkbox" data-req="${o.id}" ${s.req.includes(o.id)?'checked':''}><span>${S.stages.indexOf(o)+1}. ${esc(o.name)}</span></label>`).join('')}</div><div class="note">Steps that unlock after the same step run side by side.</div></div>
+      <label class="fld"><span>Required documents (one per line)</span><textarea id="fDocs" data-f="docs" rows="${Math.min(Math.max(s.docs.length,3),8)}">${esc(s.docs.join('\n'))}</textarea></label>
+      <div class="acts"><button class="btn" data-act="mv" data-d="-1" ${i===0?'disabled':''}>Move up</button><button class="btn" data-act="mv" data-d="1" ${i===S.stages.length-1?'disabled':''}>Move down</button><button class="btn" data-act="del" ${S.stages.length<=2?'disabled':''} style="margin-left:auto;color:var(--red)">Remove step</button></div>
+    </section>
+  </div>`;
+}
+function pBilling(){
+  const on=onb();
+  return head('Billing','When a merchant’s first bill is due. The actual go-live date is recorded when the last step is signed off and passed to Lago.')+`
+  <div class="two">
+    <section class="card"><h2>Billing start rule</h2>
+      <label class="fld"><span>First bill counts from</span><select id="rAnchor"><option value="sign" ${S.rule.anchor==='sign'?'selected':''}>Commercial agreement signed</option><option value="live" ${S.rule.anchor==='live'?'selected':''}>Go-live date</option></select></label>
+      <label class="fld"><span>Grace period (months)</span><input type="number" min="0" max="12" id="rMonths" value="${S.rule.months}"><div class="note">Override per merchant on their page for custom enterprise terms.</div></label>
+      <p class="note" style="margin:0">Still to be confirmed with finance.</p></section>
+    <section class="card"><h2>First bill dates with this rule</h2><ul class="list">${on.map(m=>`<li><span class="nm"><button class="lnk" data-act="open" data-id="${m.id}">${esc(m.name)}</button>${m.ramp!=null?'<small>Custom grace period</small>':''}</span><span class="note">${fmt(firstBill(m))}${billSure(m)?'':' (expected)'}</span></li>`).join('')}</ul></section>
+  </div>`;
+}
+function pReminders(){
+  const up=onb().map(m=>[m,nextAuto(m)]).filter(x=>x[1]).sort((a,b)=>a[1].d-b[1].d);
+  return head('Reminders','Automatic reminders for merchants who stop moving on a step that is waiting on them.')+`
+  <div class="two">
+    <section class="card"><h2>Automatic reminders</h2>
+      <label class="switch"><input type="checkbox" id="rAuto" ${S.rule.auto?'checked':''}>Send reminders automatically</label>
+      <label class="fld" style="margin-top:8px"><span>Remind every (days)</span><input type="number" min="1" max="30" id="rRemind" value="${S.rule.remind}" ${S.rule.auto?'':'disabled'}><div class="note">Counted from the step opening or the last nudge, whichever is later.</div></label></section>
+    <section class="card"><h2>Upcoming reminders</h2>${S.rule.auto?(up.length?`<ul class="list">${up.map(([m,n])=>`<li><span class="nm"><button class="lnk" data-act="open" data-id="${m.id}">${esc(m.name)}</button><small>${esc(n.s.name)}</small></span><span class="note">${fmt(n.d)}</span></li>`).join('')}</ul>`:'<p class="note">No merchants are waiting on themselves.</p>'):'<p class="note">Automatic reminders are off.</p>'}</section>
+  </div>`;
+}
+function render(){
+  nav();
+  const P={new:pNew,overview:pOverview,merchants:pMerchants,merchant:pMerchant,steps:pSteps,billing:pBilling,reminders:pReminders}[V.page]||pOverview;
+  $('app').innerHTML=P();
+  save();
+}
+function go(h){try{history.replaceState(null,'','#'+h)}catch(_){}route();render();scrollTo(0,0)}
+function route(){const h=location.hash.slice(1);if(V.made&&h!=='merchant-'+V.made)V.made=null;if(h.startsWith('merchant-')){V.page='merchant';V.mid=h.slice(9)}else if(['overview','merchants','new','steps','billing','reminders'].includes(h))V.page=h}
+function bind(){
+  addEventListener('hashchange',()=>{route();render();scrollTo(0,0)});
+  document.body.addEventListener('input',e=>{const t=e.target;
+    if(t.dataset.nf){V.nf[t.dataset.nf]=t.value;save();return}
+    if(t.dataset.nfSla){V.nf.sla[t.dataset.nfSla]=Math.max(1,parseInt(t.value)||1);save();return}
+    if(t.dataset.nfExtra){V.nf.extra[t.dataset.nfExtra]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);save();return}
+    if(e.target.id==='q'){V.q=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(p,p)}});
+  document.body.addEventListener('change',e=>{const t=e.target,s=SG(V.step);
+    if(t.name==='nfMode'){V.nf.mode=t.value;render();return}
+    if(t.dataset.nfSkip){const id=t.dataset.nfSkip;V.nf.skip=t.checked?V.nf.skip.filter(x=>x!==id):[...V.nf.skip,id];render();return}
+    if(t.dataset.nfExtra){render();return}
+    if(t.dataset.nf){V.nf[t.dataset.nf]=t.value;save();return}
+    if(t.dataset.nfSla)return;
+    if(t.id==='fSel'){V.filter=t.value;render();return}
+    if(t.id==='dSel'){V.dept=t.value;render();return}
+    if(t.id==='rAnchor'){S.rule.anchor=t.value;render();toast('Billing rule saved');return}
+    if(t.id==='rMonths'){S.rule.months=Math.max(0,parseInt(t.value)||0);render();toast('Grace period saved');return}
+    if(t.id==='rAuto'){S.rule.auto=t.checked;render();toast(t.checked?'Automatic reminders on':'Automatic reminders off');return}
+    if(t.id==='rRemind'){S.rule.remind=Math.max(1,parseInt(t.value)||1);render();toast('Reminder interval saved');return}
+    if(t.dataset.req){s.req=t.checked?[...new Set([...s.req,t.dataset.req])]:s.req.filter(x=>x!==t.dataset.req);render();toast('Saved');return}
+    if(t.dataset.f){const f=t.dataset.f;
+      if(f==='sla')s.sla=Math.max(1,parseInt(t.value)||1);
+      else if(f==='docs'){s.docs=t.value.split('\n').map(x=>x.trim()).filter(Boolean);if(s.docs.length)s.kind='docs';else if(s.kind==='docs')s.kind='none'}
+      else s[f]=t.value.trim()||s[f];
+      render();toast('Saved')}});
+  document.body.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,m=M(V.mid);
+    switch(a){
+      case'open':e.stopPropagation();V.mid=b.dataset.id;go('merchant-'+b.dataset.id);if(b.dataset.nudge){const t=$('nudgeTx');if(t){t.value=TPL(M(V.mid))[0][1];t.focus()}}return;
+      case'create':createMerchant();return;
+      case'nfreset':V.nf=blankNew();break;
+      case'mailed':{m.invited=ds(today());log(m,'Invite sent to '+m.email);toast('Invite sent to '+m.email);break}
+      case'copy':{const v=link(m);(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('Link copied')).catch(()=>toast('Copy blocked here. Select the link to copy it.'));return}
+      case'kpi':V.filter=b.dataset.f;V.dept='';go('merchants');return;
+      case'tpl':$('nudgeTx').value=TPL(m)[+b.dataset.i][1];return;
+      case'nudge':{const v=$('nudgeTx').value.trim(),by=$('nudgeBy').value;if(!v){toast('Write a message first');return}
+        m.nudges.unshift({d:ds(today()),t:v,seen:false,by});log(m,by+' nudged: '+v.slice(0,80)+(v.length>80?'…':''));toast('Nudge sent to '+m.name);break}
+      case'sign':{const s=SG(b.dataset.s),x=ss(m,s.id);x.s='done';x.done=ds(today());docsOf(m,s).forEach(d=>m.docs[d]='approved');log(m,'Signed off '+s.name);
+        if(s.id===lastStage(m).id){m.goLive='';log(m,'Went live, go-live date recorded for billing')}unlock(m);toast(s.id===lastStage(m).id?m.name+' is live':'Signed off '+s.name);break}
+      case'reopen':{const s=SG(b.dataset.s),x=ss(m,s.id);x.s=s.who==='BlinqPay'?'review':'open';x.start=ds(today());delete x.done;
+        S.stages.forEach(o=>{if(o.req.includes(s.id)&&ss(m,o.id).s!=='done')m.st[o.id]={s:'locked'}});log(m,'Reopened '+s.name);break}
+      case'gl':{const v=$('glDate').value;if(!v){toast('Pick a date');return}m.goLive=v;log(m,'Go-live confirmed for '+fmt(pd(v)));toast('Go-live date saved');break}
+      case'glclr':m.goLive='';log(m,'Go-live back to estimate');break;
+      case'ramp':{const v=$('rampIn').value;m.ramp=v===''?null:Math.max(0,parseInt(v)||0);log(m,m.ramp==null?'Grace period back to default':'Grace period set to '+m.ramp+' months');toast('Grace period saved');break}
+      case'ap':m.docs[b.dataset.doc]='approved';log(m,'Approved '+b.dataset.doc);toast('Approved');break;
+      case'rj':{const d=b.dataset.doc;m.docs[d]='rejected';log(m,'Asked for re-upload of '+d);stagesOf(m).filter(s=>docsOf(m,s).includes(d)&&ss(m,s.id).s==='review').forEach(s=>ss(m,s.id).s='open');toast('Merchant asked to re-upload');break}
+      case'pick':V.step=b.dataset.s;break;
+      case'mv':{const i=S.stages.indexOf(SG(V.step)),j=i+ +b.dataset.d;[S.stages[i],S.stages[j]]=[S.stages[j],S.stages[i]];break}
+      case'del':{const s=SG(V.step);S.stages.splice(S.stages.indexOf(s),1);S.stages.forEach(o=>o.req=o.req.filter(x=>x!==s.id));S.merchants.forEach(x=>{delete x.st[s.id];unlock(x)});V.step=null;toast('Removed '+s.name);break}
+      case'addst':{const id='s'+Date.now().toString(36);S.stages.push({id,name:'New step',who:'BlinqPay',dept:'Operations',sla:3,kind:'none',desc:'Describe this step.',docs:[],req:[S.stages[S.stages.length-1].id]});V.step=id;break}
+    }
+    render();
+  });
+}
+function start(d){if(d&&d.merchants){S=d;if(d.v)V=d.v}else S=seedData();route();bind();render()}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
