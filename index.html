@@ -103,6 +103,31 @@ details summary{cursor:pointer;font-size:14px;color:var(--mute);padding:8px 0 0}
 .full{width:100%;min-height:44px;margin-top:16px}
 .err{color:var(--red);font-size:14px;margin:10px 0 0}
 .lnk{background:none;border:0;padding:0;color:var(--ink);font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.att{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-top:10px}
+.att svg{flex:none;color:var(--mute)}.att .nm{flex:1;min-width:0}.att small{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+a.btn{text-decoration:none;color:inherit}
+#modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px}
+.ov{position:absolute;inset:0;background:#0b0b0c66}
+.dlg{position:relative;background:#fff;border-radius:var(--r);width:min(720px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px #0003}
+.dh,.df{display:flex;gap:8px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0;margin-right:auto}.df{border-bottom:0;border-top:1px solid var(--line);justify-content:flex-end}
+.db{padding:8px 20px 16px;overflow:auto}.db h3{margin:18px 0 10px}
+.btn.icon{width:34px;padding:0}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.fld{display:block}.fld>span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}.fld em{color:var(--mute);font-style:normal;font-weight:400}
+.fld select,.fld input{width:100%}
+.att2{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-top:20px;padding:12px;background:var(--panel);border-radius:var(--r)}
+.att2 input{width:18px;height:18px;flex:none;margin-top:2px}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}}
+.ms{position:relative}
+.ms summary{list-style:none;border:1px solid var(--line);border-radius:var(--r);padding:9px 32px 9px 10px;min-height:42px;cursor:pointer;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.ms summary::-webkit-details-marker{display:none}
+.ms summary::after{content:"";position:absolute;right:12px;top:50%;width:7px;height:7px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:translateY(-70%) rotate(45deg)}
+.ms[open] summary{border-color:var(--ink)}
+.msl{position:absolute;z-index:3;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 24px #0002;padding:4px 0}
+.msl label{display:flex;gap:10px;align-items:center;padding:0 12px;min-height:40px;font-size:14px;cursor:pointer}
+.msl label:hover{background:var(--panel)}
+.msl input{width:16px;height:16px;margin:0}
 @media(max-width:900px){.hero,.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.plans{grid-template-columns:minmax(0,1fr)}.date{flex:1}}
 </style>
@@ -113,6 +138,7 @@ details summary{cursor:pointer;font-size:14px;color:var(--mute);padding:8px 0 0}
   <div class="prev" id="who" hidden><span id="whoTx"></span><button class="btn sm" data-act="out">Sign out</button><select id="coSel" aria-label="Company"></select></div>
 </div></div>
 <main class="wrap" id="app"></main>
+<div id="modal" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 {
@@ -120,15 +146,39 @@ const KYB=["Certificate of incorporation","Memorandum and articles of associatio
 const PLANS=[["Launch","Getting started"],["Growth","Scaling volumes"],["Scale","High volume"],["Enterprise","Custom terms, operations will call you"]];
 const DEPTS=["Operations","Compliance","Product","Engineering","Finance"];
 const DEF_STAGES=[
- {id:"acct",name:"Create your account",who:"Merchant",dept:"Operations",sla:1,kind:"form",desc:"Company details, country, and who signs on your behalf.",docs:[],req:[]},
- {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"form",desc:"Use case, expected transaction profile, marketing and compliance questions, including the AML questionnaire and attestation.",docs:[],req:["acct"]},
- {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"We email the NDA to your signer for e-signature.",docs:[],req:["quest"]},
+ {id:"acct",name:"Complete demo",who:"Merchant",dept:"Operations",sla:3,kind:"demo",desc:"Book a walkthrough of the platform with our team. We mark this done after the call.",docs:[],req:[]},
+ {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"quest",desc:"Tell us about your business, expected transactions and compliance, including the AML attestation.",docs:[],req:["acct"]},
+ {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"Review and sign our mutual NDA.",docs:[],req:["quest"],att:{type:"file",name:"BlinqPay mutual NDA.pdf",url:""}},
  {id:"plan",name:"Choose a plan",who:"Merchant",dept:"Operations",sla:3,kind:"plan",desc:"Pick the plan that fits your use case. Enterprise requests get a call from operations.",docs:[],req:["nda"]},
  {id:"comm",name:"Agree commercials and pay setup fee",who:"Merchant",dept:"Finance",sla:7,kind:"docs",desc:"Sign the commercial agreement and pay the setup fee. This must be done before API integration starts.",docs:["Signed commercial agreement","Setup fee payment"],req:["plan"]},
- {id:"kyb",name:"Complete business onboarding",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
+ {id:"kyb",name:"Complete business KYB",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
  {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"docs",desc:"Build and test in the sandbox, then share your production details.",docs:["Sandbox test report","Production webhook URL","Production IP allowlist"],req:["comm"]},
  {id:"live",name:"Go live",who:"BlinqPay",dept:"Engineering",sla:2,kind:"none",desc:"Final checks, then production keys are issued and your go-live date is recorded for billing.",docs:[],req:["kyb","api"]}
 ];
+const USES=["Collections","Payouts","Remittance","Card issuance","Virtual accounts and wallets","Other"];
+const QF=[
+ ['Business',[
+  ['industry','Industry','select',["Fintech and lending","Remittance and FX","E-commerce and retail","Marketplace","Travel and hospitality","Healthcare","Payroll and HR","Gaming and betting","Education","Logistics and mobility","Other"]],
+  ['use','Main use cases','multi',USES],
+  ['years','Years in operation','select',["Under 1 year","1 to 3 years","3 to 5 years","Over 5 years"]],
+  ['custType','Who are your customers?','select',["Individuals (B2C)","Businesses (B2B)","Both"]],
+  ['countries','Countries you will transact in','text'],
+  ['website','Website','text']]],
+ ['Transaction profile',[
+  ['txCount','Expected monthly transaction count','select',["Under 1,000","1,000 to 10,000","10,001 to 50,000","50,001 to 250,000","250,001 to 1,000,000","Over 1,000,000"]],
+  ['txVol','Expected monthly volume (USD)','select',["Under $50,000","$50,000 to $250,000","$250,000 to $1M","$1M to $5M","$5M to $20M","Over $20M"]],
+  ['avgTx','Average transaction size (USD)','select',["Under $10","$10 to $50","$50 to $250","$250 to $1,000","Over $1,000"]],
+  ['funds','Main source of funds','select',["Customer payments","Company revenue","Investor funding","Loans or credit lines","Other"]],
+  ['when','When do you want to go live?','select',["Within 1 month","1 to 3 months","3 to 6 months","More than 6 months"]]]],
+ ['Compliance',[
+  ['licensed','Is your business licensed or regulated?','select',["Yes","No","Application in progress"]],
+  ['licence','Licence type and regulator','text',null,1],
+  ['amlProg','Do you have an AML/CFT compliance programme?','select',["Yes","No"]],
+  ['sanction','Sanctions or regulatory action against the business or its directors in the last 5 years?','select',["No","Yes"]],
+  ['pep','Are any directors or owners politically exposed persons?','select',["No","Yes"]]]]
+];
+const QLBL=Object.fromEntries(QF.flatMap(g=>g[1]).map(f=>[f[0],f[1]]));
+const attOf=(m,s)=>m.att?.[s.id]||s.att||null;
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -152,7 +202,8 @@ function mk(id,name,country,contact,o){
     s.docs.forEach((d,j)=>docs[d]=st[s.id].s==='done'?'approved':j<g?(j%5===4?'uploaded':'approved'):'missing');
   });
   const log=Object.entries(st).filter(([,v])=>v.start).map(([k,v])=>({d:v.done||v.start,t:(v.done?'Signed off ':'Opened ')+DEF_STAGES.find(s=>s.id===k).name})).sort((a,b)=>a.d<b.d?1:-1);
-  return {id,name,country,contact,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
+  const ans=o.done?.quest!=null?{industry:['Fintech and lending','E-commerce and retail','Travel and hospitality','Payroll and HR','Healthcare','Logistics and mobility','Remittance and FX'][+id.slice(1)%7],use:[USES[+id.slice(1)%5],USES[(+id.slice(1)+2)%5]],years:'3 to 5 years',custType:'Both',countries:country,website:name.toLowerCase().replace(/ /g,'')+'.com',txCount:'10,001 to 50,000',txVol:'$250,000 to $1M',avgTx:'$10 to $50',funds:'Customer payments',when:'1 to 3 months',licensed:'Yes',licence:'',amlProg:'Yes',sanction:'No',pep:'No',attest:true}:null;
+  return {id,name,country,contact,answers:ans,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
 }
 function seedData(){
   return {rule:{anchor:'sign',months:2,remind:3,auto:true},
@@ -160,6 +211,8 @@ function seedData(){
     merchants:[
       mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16}}),
       mk('m2','Tundra Mart','Ghana','Kofi Mensah',{done:{acct:9},act:{quest:['open',8]},nudges:[{d:ago(2),t:'Hi Kofi, your business questionnaire is still open. It takes about 15 minutes and unlocks your NDA.',seen:false,by:'Operations'}]}),
+      mk('m8','Nova Logistics','Rwanda','Jean Mugisha',{done:{acct:9,quest:5},act:{nda:['open',2]}}),
+      mk('m9','Brightpath Schools','Uganda','Grace Namubiru',{act:{acct:['open',1]}}),
       mk('m3','Arcadia Travel','United Kingdom','Priya Shah',{plan:'Enterprise',done:{acct:12,quest:9,nda:5},act:{plan:['review',2],kyb:['open',5]},got:{kyb:5}}),
       mk('m4','Ferro Payroll','Nigeria','Tunde Bello',{plan:'Scale',done:{acct:16,quest:13,nda:9,plan:4},act:{comm:['open',4],kyb:['open',9]},got:{kyb:11,comm:1}}),
       mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]}}),
@@ -211,6 +264,7 @@ const IC={check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" str
  clock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/></svg>',
  flag:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
  bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>'};
 const DL={missing:['Needed',''],uploaded:['In review','blu'],approved:['Approved','grn'],rejected:['Re-upload','red']};
@@ -224,16 +278,38 @@ function stepBox(m,s){
   const x=ss(m,s.id),d=el(m,s),D=docsOf(m,s),dc=D.length,ap=nAp(m,s),l=slaOf(m,s);
   let h=`<div class="box">${x.s==='review'?`Waiting on <b>BlinqPay ${esc(s.dept.toLowerCase())}</b>`:`Action required from <b>${esc(m.name)}</b>`}`;
   if(dc)h+=`<div class="row"><span>Documents approved</span><span>${ap}/${dc}</span></div><div class="bar"><i style="width:${ap/dc*100}%"></i></div>`;
+  const at=attOf(m,s);
+  if(at&&x.s!=='locked')h+=`<div class="att">${IC.doc}<span class="nm">${at.type==='link'?'Signing link':esc(at.name)}<small>${at.type==='link'?esc(at.url):'Shared by BlinqPay'}</small></span>${at.type==='link'?`<a class="btn sm" href="${esc(at.url)}" target="_blank" rel="noopener">Open</a>`:at.url?`<a class="btn sm" href="${esc(at.url)}" target="_blank" rel="noopener">View</a>`:''}</div>`;
   if(x.s==='open'){
-    if(s.kind==='form')h+=`<div class="acts"><button class="btn pri" data-act="form" data-s="${s.id}">${s.id==='quest'?'Open questionnaire':'Complete details'}</button></div>`;
-    if(s.kind==='nda')h+=`<div class="acts"><input type="email" id="ndaMail" placeholder="Signer's email" aria-label="NDA signer email" value="${esc(m.signer)}"><button class="btn pri" data-act="nda" data-s="${s.id}">Request NDA</button></div>`;
+    if(s.kind==='demo')h+=`<div class="acts"><button class="btn pri" data-act="demo" data-s="${s.id}">Book a demo</button></div>`;
+    if(s.kind==='quest'||s.kind==='form')h+=`<div class="acts"><button class="btn pri" data-act="quest" data-s="${s.id}">${m.draft?'Continue questionnaire':'Start questionnaire'}</button></div>`;
+    if(s.kind==='nda')h+=at&&at.type==='link'?`<div class="acts"><button class="btn pri" data-act="signed" data-s="${s.id}">I've signed it</button></div><div class="note meta">Open the signing link, sign, then confirm here.</div>`
+      :`<div class="acts"><label class="btn pri up">Upload signed copy<input type="file" data-signed="${s.id}" aria-label="Upload signed NDA"></label></div><div class="note meta">${at&&at.url?'Download, sign and upload the signed copy.':'Sign the NDA above and upload the signed copy.'}</div>`;
     if(s.kind==='plan')h+=`<div class="plans">${PLANS.map(p=>`<button data-act="plan" data-s="${s.id}" data-p="${p[0]}" aria-pressed="${m.plan===p[0]}"><b>${p[0]}</b><span>${p[1]}</span></button>`).join('')}</div>`;
+    if(s.kind==='none'&&s.who==='Merchant')h+=`<div class="acts"><button class="btn pri" data-act="mdone" data-s="${s.id}">Mark as done</button></div>`;
   }
+  if(x.s==='review'&&s.kind==='demo')h+=`<div class="note meta">Demo requested. Operations will confirm a time by email.</div>`;
+  if(x.s==='review'&&(s.kind==='quest'||s.kind==='form')&&m.answers)h+=`<div class="acts"><button class="btn sm" data-act="quest" data-s="${s.id}" data-ro="1">View your answers</button></div>`;
   if(x.s==='review'&&s.kind==='plan'&&m.plan)h+=`<div class="note meta">You chose ${esc(m.plan)}.${m.plan==='Enterprise'?' Operations will reach out to agree custom terms.':''}</div>`;
-  if(x.s==='review'&&s.kind==='nda'&&m.signer)h+=`<div class="note meta">Sent to ${esc(m.signer)} for signature.</div>`;
+  if(x.s==='review'&&s.kind==='nda')h+=`<div class="note meta">${m.ndaFile?'Signed copy uploaded: '+esc(m.ndaFile)+'.':'Marked as signed.'} Compliance is checking it.</div>`;
   h+=`<div class="note meta">Opened ${d} day${d===1?'':'s'} ago · usually takes ${l} day${l===1?'':'s'}</div></div>`;
   return h;
 }
+function qModal(m,ro){
+  const A=m.answers||m.draft||{};
+  const fld=f=>{const[k,l,ty,opts,opt]=f,v=A[k]||'',id='q_'+k;
+    if(ty==='multi'){const sel=Array.isArray(v)?v:v?[v]:[];return `<div class="fld"><span>${esc(l)}</span><details class="ms" id="${id}" data-q="${k}" data-multi="1"><summary>${sel.length?esc(sel.join(', ')):'Select services'}</summary><div class="msl">${opts.map(o=>`<label><input type="checkbox" value="${esc(o)}" ${sel.includes(o)?'checked':''} ${ro?'disabled':''}>${esc(o)}</label>`).join('')}</div></details></div>`}
+    return `<label class="fld" for="${id}"><span>${esc(l)}${opt?' <em>(optional)</em>':''}</span>${ty==='select'?`<select id="${id}" data-q="${k}" ${ro?'disabled':''}><option value="">Select</option>${opts.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input type="text" id="${id}" data-q="${k}" value="${esc(v)}" ${ro?'disabled':''}>`}</label>`};
+  $('modal').innerHTML=`<div class="ov" data-act="qclose"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="qT">
+   <div class="dh"><h2 id="qT">Business questionnaire</h2><button class="btn sm icon" data-act="qclose" aria-label="Close">✕</button></div>
+   <div class="db">${QF.map(g=>`<h3>${g[0]}</h3><div class="g2">${g[1].map(fld).join('')}</div>`).join('')}
+    <label class="att2"><input type="checkbox" id="q_attest" ${A.attest?'checked':''} ${ro?'disabled':''}><span>I confirm this information is accurate, and that the business complies with the anti-money laundering and counter-terrorist financing laws that apply to it.</span></label>
+    <p class="err" id="qErr" role="alert" hidden></p></div>
+   <div class="df">${ro?'<button class="btn" data-act="qclose">Close</button>':'<button class="btn" data-act="qsave">Save and close</button><button class="btn pri" data-act="qsubmit">Submit questionnaire</button>'}</div></div>`;
+  $('modal').hidden=false;document.body.style.overflow='hidden';$('modal').querySelector('select,input')?.focus();
+}
+function qRead(){const o={};document.querySelectorAll('[data-q]').forEach(e=>o[e.dataset.q]=e.dataset.multi?[...e.querySelectorAll('input:checked')].map(i=>i.value):e.value.trim());o.attest=$('q_attest').checked;return o}
+function qClose(){$('modal').hidden=true;$('modal').innerHTML='';document.body.style.overflow=''}
 function login(){
   const c=AU.step==='code';
   $('app').innerHTML=`<section class="login card">
@@ -294,10 +370,13 @@ function render(){
 }
 function bind(){
   document.body.addEventListener('change',e=>{const t=e.target;
+    if(t.closest('[data-multi]')){const d=t.closest('[data-multi]'),v=[...d.querySelectorAll('input:checked')].map(i=>i.value);d.querySelector('summary').textContent=v.length?v.join(', '):'Select services';return}
+    if(t.dataset.signed&&t.files[0]){const m=M(AS),s=SG(t.dataset.signed);m.ndaFile=t.files[0].name;ss(m,s.id).s='review';log(m,'Merchant uploaded signed NDA');render();toast('Signed NDA uploaded');return}
     if(t.id==='coSel'){AS=t.value;render();scrollTo(0,0);return}
     if(t.type==='file'&&t.dataset.doc){const m=M(AS),d=t.dataset.doc,f=t.files[0];if(!f)return;
       m.docs[d]='uploaded';m.files[d]=f.name;log(m,'Merchant uploaded '+d);
       stagesOf(m).filter(s=>docsOf(m,s).includes(d)).forEach(s=>checkDocs(m,s));render();toast(d+' sent for review')}});
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)qClose()});
   document.body.addEventListener('submit',e=>{e.preventDefault();e.target.dispatchEvent(new CustomEvent('go',{bubbles:true}))});
   const H=e=>{
     const b=e.type==='go'?e.target:e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,m=M(AS);
@@ -314,9 +393,16 @@ function bind(){
     if(a==='out'){AU={step:'email',email:DEMO,err:''};AS=null;render();return}
     if(!m)return;
     if(a==='seen')m.nudges.forEach(x=>x.seen=true);
-    if(a==='form'){const s=SG(b.dataset.s);ss(m,s.id).s='review';log(m,'Merchant submitted '+s.name);toast('Submitted. BlinqPay '+s.dept.toLowerCase()+' will review.')}
-    if(a==='nda'){const v=$('ndaMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(v)){toast("Enter the signer's email");return}
-      m.signer=v;ss(m,b.dataset.s).s='review';log(m,'NDA requested for '+v);toast('NDA sent to '+v)}
+    if(a==='demo'){const s=SG(b.dataset.s);ss(m,s.id).s='review';log(m,'Merchant requested a demo');toast('Demo requested. We will email you a time.')}
+    if(a==='quest'){qModal(m,!!b.dataset.ro);return}
+    if(a==='qclose'){qClose();return}
+    if(a==='qsave'){m.draft=qRead();qClose();toast('Progress saved');save();render();return}
+    if(a==='qsubmit'){const v=qRead(),miss=QF.flatMap(g=>g[1]).filter(f=>!f[4]&&!(Array.isArray(v[f[0]])?v[f[0]].length:v[f[0]]));
+      if(miss.length||!v.attest){const e=$('qErr');e.hidden=false;e.textContent=miss.length?`Please answer: ${miss.map(f=>f[1]).join(', ')}.`:'Please confirm the attestation.';
+        const f=miss[0]&&$('q_'+miss[0][0]);(f||$('q_attest')).focus();return}
+      const s=stagesOf(m).find(s=>s.kind==='quest'||s.kind==='form');m.answers=v;delete m.draft;ss(m,s.id).s='review';log(m,'Merchant submitted '+s.name);qClose();toast('Submitted. BlinqPay compliance will review.')}
+    if(a==='signed'){const s=SG(b.dataset.s);ss(m,s.id).s='review';log(m,'Merchant confirmed NDA signed');toast('Thanks. Compliance will confirm.')}
+    if(a==='mdone'){const s=SG(b.dataset.s);ss(m,s.id).s='review';log(m,'Merchant completed '+s.name);toast('Sent to BlinqPay '+s.dept.toLowerCase())}
     if(a==='plan'){const s=SG(b.dataset.s);m.plan=b.dataset.p;ss(m,s.id).s='review';log(m,'Merchant chose '+m.plan+' plan');toast(m.plan+' plan selected')}
     render();
   };

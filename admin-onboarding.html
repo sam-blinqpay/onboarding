@@ -125,6 +125,12 @@ td small{display:block;color:var(--mute);font-size:13px}
 .share{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .share code{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:13px;overflow-wrap:anywhere}
 .btn.icon{width:42px;min-height:42px;padding:0}
+.attbox{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+.seg2{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+.seg2 button{border:0;background:none;padding:0 12px;min-height:34px;font-size:13px;font-weight:500;color:var(--mute)}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:#fff}
+.up{position:relative;overflow:hidden}.up input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.qa{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qa dd{overflow-wrap:anywhere}
 .banner{border:1px solid var(--grnbg);background:var(--grnbg);border-radius:var(--r);padding:12px 16px;margin-bottom:20px;font-size:14px}
 @media(max-width:980px){.two{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.crow{grid-template-columns:auto minmax(0,1fr)}.crow .days{grid-column:2}}
@@ -145,15 +151,39 @@ const KYB=["Certificate of incorporation","Memorandum and articles of associatio
 const PLANS=[["Launch","Getting started"],["Growth","Scaling volumes"],["Scale","High volume"],["Enterprise","Custom terms, operations will call you"]];
 const DEPTS=["Operations","Compliance","Product","Engineering","Finance"];
 const DEF_STAGES=[
- {id:"acct",name:"Create your account",who:"Merchant",dept:"Operations",sla:1,kind:"form",desc:"Company details, country, and who signs on your behalf.",docs:[],req:[]},
- {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"form",desc:"Use case, expected transaction profile, marketing and compliance questions, including the AML questionnaire and attestation.",docs:[],req:["acct"]},
- {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"We email the NDA to your signer for e-signature.",docs:[],req:["quest"]},
+ {id:"acct",name:"Complete demo",who:"Merchant",dept:"Operations",sla:3,kind:"demo",desc:"Book a walkthrough of the platform with our team. We mark this done after the call.",docs:[],req:[]},
+ {id:"quest",name:"Business questionnaire",who:"Merchant",dept:"Compliance",sla:3,kind:"quest",desc:"Tell us about your business, expected transactions and compliance, including the AML attestation.",docs:[],req:["acct"]},
+ {id:"nda",name:"Sign NDA",who:"Merchant",dept:"Compliance",sla:3,kind:"nda",desc:"Review and sign our mutual NDA.",docs:[],req:["quest"],att:{type:"file",name:"BlinqPay mutual NDA.pdf",url:""}},
  {id:"plan",name:"Choose a plan",who:"Merchant",dept:"Operations",sla:3,kind:"plan",desc:"Pick the plan that fits your use case. Enterprise requests get a call from operations.",docs:[],req:["nda"]},
  {id:"comm",name:"Agree commercials and pay setup fee",who:"Merchant",dept:"Finance",sla:7,kind:"docs",desc:"Sign the commercial agreement and pay the setup fee. This must be done before API integration starts.",docs:["Signed commercial agreement","Setup fee payment"],req:["plan"]},
- {id:"kyb",name:"Complete business onboarding",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
+ {id:"kyb",name:"Complete business KYB",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
  {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"docs",desc:"Build and test in the sandbox, then share your production details.",docs:["Sandbox test report","Production webhook URL","Production IP allowlist"],req:["comm"]},
  {id:"live",name:"Go live",who:"BlinqPay",dept:"Engineering",sla:2,kind:"none",desc:"Final checks, then production keys are issued and your go-live date is recorded for billing.",docs:[],req:["kyb","api"]}
 ];
+const USES=["Collections","Payouts","Remittance","Card issuance","Virtual accounts and wallets","Other"];
+const QF=[
+ ['Business',[
+  ['industry','Industry','select',["Fintech and lending","Remittance and FX","E-commerce and retail","Marketplace","Travel and hospitality","Healthcare","Payroll and HR","Gaming and betting","Education","Logistics and mobility","Other"]],
+  ['use','Main use cases','multi',USES],
+  ['years','Years in operation','select',["Under 1 year","1 to 3 years","3 to 5 years","Over 5 years"]],
+  ['custType','Who are your customers?','select',["Individuals (B2C)","Businesses (B2B)","Both"]],
+  ['countries','Countries you will transact in','text'],
+  ['website','Website','text']]],
+ ['Transaction profile',[
+  ['txCount','Expected monthly transaction count','select',["Under 1,000","1,000 to 10,000","10,001 to 50,000","50,001 to 250,000","250,001 to 1,000,000","Over 1,000,000"]],
+  ['txVol','Expected monthly volume (USD)','select',["Under $50,000","$50,000 to $250,000","$250,000 to $1M","$1M to $5M","$5M to $20M","Over $20M"]],
+  ['avgTx','Average transaction size (USD)','select',["Under $10","$10 to $50","$50 to $250","$250 to $1,000","Over $1,000"]],
+  ['funds','Main source of funds','select',["Customer payments","Company revenue","Investor funding","Loans or credit lines","Other"]],
+  ['when','When do you want to go live?','select',["Within 1 month","1 to 3 months","3 to 6 months","More than 6 months"]]]],
+ ['Compliance',[
+  ['licensed','Is your business licensed or regulated?','select',["Yes","No","Application in progress"]],
+  ['licence','Licence type and regulator','text',null,1],
+  ['amlProg','Do you have an AML/CFT compliance programme?','select',["Yes","No"]],
+  ['sanction','Sanctions or regulatory action against the business or its directors in the last 5 years?','select',["No","Yes"]],
+  ['pep','Are any directors or owners politically exposed persons?','select',["No","Yes"]]]]
+];
+const QLBL=Object.fromEntries(QF.flatMap(g=>g[1]).map(f=>[f[0],f[1]]));
+const attOf=(m,s)=>m.att?.[s.id]||s.att||null;
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
@@ -177,7 +207,8 @@ function mk(id,name,country,contact,o){
     s.docs.forEach((d,j)=>docs[d]=st[s.id].s==='done'?'approved':j<g?(j%5===4?'uploaded':'approved'):'missing');
   });
   const log=Object.entries(st).filter(([,v])=>v.start).map(([k,v])=>({d:v.done||v.start,t:(v.done?'Signed off ':'Opened ')+DEF_STAGES.find(s=>s.id===k).name})).sort((a,b)=>a.d<b.d?1:-1);
-  return {id,name,country,contact,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
+  const ans=o.done?.quest!=null?{industry:['Fintech and lending','E-commerce and retail','Travel and hospitality','Payroll and HR','Healthcare','Logistics and mobility','Remittance and FX'][+id.slice(1)%7],use:[USES[+id.slice(1)%5],USES[(+id.slice(1)+2)%5]],years:'3 to 5 years',custType:'Both',countries:country,website:name.toLowerCase().replace(/ /g,'')+'.com',txCount:'10,001 to 50,000',txVol:'$250,000 to $1M',avgTx:'$10 to $50',funds:'Customer payments',when:'1 to 3 months',licensed:'Yes',licence:'',amlProg:'Yes',sanction:'No',pep:'No',attest:true}:null;
+  return {id,name,country,contact,answers:ans,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
 }
 function seedData(){
   return {rule:{anchor:'sign',months:2,remind:3,auto:true},
@@ -185,6 +216,8 @@ function seedData(){
     merchants:[
       mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16}}),
       mk('m2','Tundra Mart','Ghana','Kofi Mensah',{done:{acct:9},act:{quest:['open',8]},nudges:[{d:ago(2),t:'Hi Kofi, your business questionnaire is still open. It takes about 15 minutes and unlocks your NDA.',seen:false,by:'Operations'}]}),
+      mk('m8','Nova Logistics','Rwanda','Jean Mugisha',{done:{acct:9,quest:5},act:{nda:['open',2]}}),
+      mk('m9','Brightpath Schools','Uganda','Grace Namubiru',{act:{acct:['open',1]}}),
       mk('m3','Arcadia Travel','United Kingdom','Priya Shah',{plan:'Enterprise',done:{acct:12,quest:9,nda:5},act:{plan:['review',2],kyb:['open',5]},got:{kyb:5}}),
       mk('m4','Ferro Payroll','Nigeria','Tunde Bello',{plan:'Scale',done:{acct:16,quest:13,nda:9,plan:4},act:{comm:['open',4],kyb:['open',9]},got:{kyb:11,comm:1}}),
       mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]}}),
@@ -236,6 +269,7 @@ const IC={check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" str
  clock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
  eye:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+ doc:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5"/></svg>',
  flag:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
  bell:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>'};
 const DL={missing:['Needed',''],uploaded:['In review','blu'],approved:['Approved','grn'],rejected:['Re-upload','red']};
@@ -317,6 +351,7 @@ function pMerchant(){
     <div class="stackc">
       <section class="card"><h2>Steps</h2><p class="note" style="margin:-6px 0 12px">A step unlocks for the merchant once the steps before it are signed off.</p><ul class="list">${steps}</ul></section>
       ${docs?`<section class="card"><h2>Documents to review</h2>${docs}</section>`:''}
+      ${m.answers?`<section class="card"><h2>Questionnaire answers</h2><dl class="kv qa">${Object.entries(QLBL).map(([k,l])=>m.answers[k]?`<dt>${esc(l)}</dt><dd>${esc([].concat(m.answers[k]).join(', '))}</dd>`:'').join('')}<dt>AML attestation</dt><dd>${m.answers.attest?'Confirmed':'Not confirmed'}</dd></dl></section>`:''}
     </div>
     <div class="stackc">
       ${L?'':`<section class="card"><h2>Share with merchant</h2><div class="share"><code id="lnk">${esc(link(m))}</code><button class="btn icon" data-act="copy" aria-label="Copy link" title="Copy link"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="1.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg></button><button class="btn icon" data-act="mailed" aria-label="Email invite to ${esc(m.email)}" title="Email invite to ${esc(m.email)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6l8.5 7 8.5-7"/></svg></button></div>${m.invited?`<p class="note" style="margin:8px 0 0">Invite sent ${fmt(pd(m.invited))}</p>`:''}</section>`}
@@ -324,6 +359,7 @@ function pMerchant(){
         <textarea id="nudgeTx" rows="4" aria-label="Message" placeholder="Write a message to the merchant"></textarea>
         <div class="acts" style="margin-top:10px"><select id="nudgeBy" aria-label="Send as team">${DEPTS.map(d=>`<option ${act[0]?.dept===d?'selected':''}>${d}</option>`).join('')}</select><button class="btn pri" data-act="nudge">Send nudge</button></div>
         <p class="note" style="margin:8px 0 0">Appears at the top of the merchant's portal.${na?` Next automatic reminder ${fmt(na.d)}.`:''}</p></section>`}
+      ${stagesOf(m).filter(s=>s.att&&ss(m,s.id).s!=='done').map(s=>{const at=attOf(m,s),cus=!!m.att?.[s.id];return `<section class="card"><h2>${esc(s.name)} attachment</h2><p class="note" style="margin:-6px 0 10px">${cus?'Custom for this merchant.':'Using the default from step settings.'} The merchant sees it when the step opens.</p>${attEd(at,'m:'+s.id)}${cus?`<div class="acts" style="margin-top:10px"><button class="btn sm" data-act="attReset" data-s="${s.id}">Use default</button></div>`:''}</section>`}).join('')}
       <section class="card"><h2>Dates and billing</h2>
         <dl class="kv"><dt>${L?'Went live':'Go-live'}</dt><dd>${fmt(golive(m))}${L?'':m.goLive?' (confirmed)':' (estimate)'}</dd><dt>First bill</dt><dd>${fmt(firstBill(m))}${billSure(m)?'':' (expected)'}</dd><dt>Grace period</dt><dd>${months(m)} months after ${S.rule.anchor==='sign'?'agreement signed':'go-live'}${m.ramp!=null?' (custom)':''}</dd></dl>
         ${L?'':`<label class="fld"><span>Confirm go-live date</span><div class="acts"><input type="date" id="glDate" value="${m.goLive}" style="flex:1"><button class="btn" data-act="gl">Save</button>${m.goLive?'<button class="btn" data-act="glclr">Use estimate</button>':''}</div><div class="note">Estimate: ${fmt(estLive(m))}</div></label>`}
@@ -333,10 +369,15 @@ function pMerchant(){
   </div>`;
 }
 const COUNTRIES=["Nigeria", "Ghana", "Kenya", "South Africa", "Egypt", "Morocco", "Côte d'Ivoire", "Senegal", "Cameroon", "Rwanda", "Uganda", "Tanzania", "Zambia", "Ethiopia", "United Kingdom", "United States", "Canada", "United Arab Emirates", "Germany", "France", "Netherlands", "Ireland", "India", "Other"];
-const USES=["Collections","Payouts","Remittance","Card issuance","Virtual accounts and wallets","Other"];
 const link=m=>'https://onboarding.blinqpay.com/start/'+(m.token||(m.token=Math.random().toString(36).slice(2,10)));
 const mailto=m=>'mailto:'+encodeURIComponent(m.email||'')+'?subject='+encodeURIComponent('Your BlinqPay onboarding link')+'&body='+encodeURIComponent(invite(m));
 const invite=m=>`Hi ${first(m.contact)},\n\nWelcome to BlinqPay embedded finance. Use this link to start your onboarding, see where you are at any time, and upload the documents we need:\n${link(m)}\n\nYour first step is "${stagesOf(m)[0]?.name||''}". Reply to this email if you have any questions.\n\nBlinqPay Operations`;
+function attTarget(sc){
+  if(sc==='st')return SG(V.step).att;
+  const id=sc.slice(2),m=M(V.mid);m.att=m.att||{};
+  if(!m.att[id]){m.att[id]=JSON.parse(JSON.stringify(SG(id).att||{type:'link',url:'',name:''}));log(m,'Custom attachment set for '+SG(id).name)}
+  return m.att[id];
+}
 function blankNew(){return{name:'',contact:'',email:'',country:'',use:'',plan:'',mode:'std',skip:[],sla:{},extra:{}}}
 function pNew(){
   const f=V.nf||(V.nf=blankNew());
@@ -377,6 +418,11 @@ function createMerchant(){
   if(f.plan&&SG('plan')&&!m.skip.includes('plan')){m.st.plan={s:'done',start:ds(today()),done:ds(today())};log(m,'Plan set to '+f.plan+' by admin')}
   unlock(m);link(m);S.merchants.unshift(m);V.nf=null;V.made=id;V.mid=id;go('merchant-'+id);
 }
+function attEd(at,scope){
+  return `<div class="attbox"><div class="seg2" role="group" aria-label="Attachment type"><button data-act="attType" data-sc="${scope}" data-v="link" aria-pressed="${at.type==='link'}">Signing link</button><button data-act="attType" data-sc="${scope}" data-v="file" aria-pressed="${at.type==='file'}">Upload file</button></div>
+   ${at.type==='link'?`<input type="text" id="attUrl_${scope}" data-att-url="${scope}" value="${esc(at.url||'')}" placeholder="https://… (DocuSign, PandaDoc, Google Drive)" style="width:100%;margin-top:10px">`
+   :`<div class="acts" style="margin-top:10px"><span class="note" style="flex:1">${at.name?esc(at.name):'No file yet'}</span><label class="btn sm up">${at.name?'Replace file':'Choose file'}<input type="file" data-att-file="${scope}" aria-label="Attachment file"></label></div>`}</div>`;
+}
 function pSteps(){
   if(!SG(V.step))V.step=S.stages[0].id;
   const s=SG(V.step),i=S.stages.indexOf(s);
@@ -392,6 +438,8 @@ function pSteps(){
       </div>
       <label class="fld"><span>Target days</span><input type="number" min="1" id="fSla" data-f="sla" value="${s.sla}"><div class="note">Merchants are at risk at 75% of this and delayed after it.</div></label>
       <div class="fld"><span>Unlocks after</span><div class="checks">${S.stages.filter(o=>o.id!==s.id).map(o=>`<label><input type="checkbox" data-req="${o.id}" ${s.req.includes(o.id)?'checked':''}><span>${S.stages.indexOf(o)+1}. ${esc(o.name)}</span></label>`).join('')}</div><div class="note">Steps that unlock after the same step run side by side.</div></div>
+      <div class="fld"><label class="switch" style="min-height:0"><input type="checkbox" id="fAtt" ${s.att?'checked':''}>This step includes an attachment</label><div class="note">A file or signing link (for example DocuSign) the merchant opens at this step.</div>
+        ${s.att?attEd(s.att,'st'):''}</div>
       <label class="fld"><span>Required documents (one per line)</span><textarea id="fDocs" data-f="docs" rows="${Math.min(Math.max(s.docs.length,3),8)}">${esc(s.docs.join('\n'))}</textarea></label>
       <div class="acts"><button class="btn" data-act="mv" data-d="-1" ${i===0?'disabled':''}>Move up</button><button class="btn" data-act="mv" data-d="1" ${i===S.stages.length-1?'disabled':''}>Move down</button><button class="btn" data-act="del" ${S.stages.length<=2?'disabled':''} style="margin-left:auto;color:var(--red)">Remove step</button></div>
     </section>
@@ -434,6 +482,10 @@ function bind(){
     if(t.dataset.nfExtra){V.nf.extra[t.dataset.nfExtra]=t.value.split('\n').map(x=>x.trim()).filter(Boolean);save();return}
     if(e.target.id==='q'){V.q=e.target.value;const p=e.target.selectionStart;render();const q=$('q');q.focus();q.setSelectionRange(p,p)}});
   document.body.addEventListener('change',e=>{const t=e.target,s=SG(V.step);
+    if(t.id==='fAtt'){const s=SG(V.step);if(t.checked)s.att={type:'link',url:'',name:''};else delete s.att;render();toast(t.checked?'Attachment added':'Attachment removed');return}
+    if(t.dataset.attUrl){const at=attTarget(t.dataset.attUrl);at.url=t.value.trim();at.name='';render();toast('Link saved');return}
+    if(t.dataset.attFile&&t.files[0]){const f=t.files[0],sc=t.dataset.attFile,at=attTarget(sc);at.name=f.name;at.url='';
+      if(f.size<1.5e6){const r=new FileReader();r.onload=()=>{at.url=r.result;save()};r.readAsDataURL(f)}render();toast(f.name+' attached');return}
     if(t.name==='nfMode'){V.nf.mode=t.value;render();return}
     if(t.dataset.nfSkip){const id=t.dataset.nfSkip;V.nf.skip=t.checked?V.nf.skip.filter(x=>x!==id):[...V.nf.skip,id];render();return}
     if(t.dataset.nfExtra){render();return}
@@ -472,6 +524,8 @@ function bind(){
       case'ramp':{const v=$('rampIn').value;m.ramp=v===''?null:Math.max(0,parseInt(v)||0);log(m,m.ramp==null?'Grace period back to default':'Grace period set to '+m.ramp+' months');toast('Grace period saved');break}
       case'ap':m.docs[b.dataset.doc]='approved';log(m,'Approved '+b.dataset.doc);toast('Approved');break;
       case'rj':{const d=b.dataset.doc;m.docs[d]='rejected';log(m,'Asked for re-upload of '+d);stagesOf(m).filter(s=>docsOf(m,s).includes(d)&&ss(m,s.id).s==='review').forEach(s=>ss(m,s.id).s='open');toast('Merchant asked to re-upload');break}
+      case'attType':{const at=attTarget(b.dataset.sc);if(at.type!==b.dataset.v){at.type=b.dataset.v;at.url='';at.name=''}break}
+      case'attReset':{delete m.att[b.dataset.s];log(m,'Attachment reset to default for '+SG(b.dataset.s).name);break}
       case'pick':V.step=b.dataset.s;break;
       case'mv':{const i=S.stages.indexOf(SG(V.step)),j=i+ +b.dataset.d;[S.stages[i],S.stages[j]]=[S.stages[j],S.stages[i]];break}
       case'del':{const s=SG(V.step);S.stages.splice(S.stages.indexOf(s),1);S.stages.forEach(o=>o.req=o.req.filter(x=>x!==s.id));S.merchants.forEach(x=>{delete x.st[s.id];unlock(x)});V.step=null;toast('Removed '+s.name);break}
