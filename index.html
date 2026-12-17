@@ -128,6 +128,12 @@ a.btn{text-decoration:none;color:inherit}
 .msl label{display:flex;gap:10px;align-items:center;padding:0 12px;min-height:40px;font-size:14px;cursor:pointer}
 .msl label:hover{background:var(--panel)}
 .msl input{width:16px;height:16px;margin:0}
+.bar.big{height:10px}
+.msl2{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.msl2 li{display:flex;gap:10px;align-items:center;color:var(--mute)}
+.msl2 li.ok{color:var(--ink)}
+.msl2 li i{width:14px;height:14px;border:1.5px solid var(--line);border-radius:50%;flex:none}
+.msl2 svg{color:var(--grn);flex:none}
 @media(max-width:900px){.hero,.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.plans{grid-template-columns:minmax(0,1fr)}.date{flex:1}}
 </style>
@@ -152,7 +158,7 @@ const DEF_STAGES=[
  {id:"plan",name:"Choose a plan",who:"Merchant",dept:"Operations",sla:3,kind:"plan",desc:"Pick the plan that fits your use case. Enterprise requests get a call from operations.",docs:[],req:["nda"]},
  {id:"comm",name:"Agree commercials and pay setup fee",who:"Merchant",dept:"Finance",sla:7,kind:"docs",desc:"Sign the commercial agreement and pay the setup fee. This must be done before API integration starts.",docs:["Signed commercial agreement","Setup fee payment"],req:["plan"]},
  {id:"kyb",name:"Complete business KYB",who:"Merchant",dept:"Compliance",sla:14,kind:"docs",desc:"Upload your business documents for compliance review. Runs alongside commercials.",docs:KYB,req:["nda"]},
- {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"docs",desc:"Build and test in the sandbox, then share your production details.",docs:["Sandbox test report","Production webhook URL","Production IP allowlist"],req:["comm"]},
+ {id:"api",name:"Integrate our API",who:"Merchant",dept:"Engineering",sla:21,kind:"api",desc:"Build and test in the sandbox. Progress updates as you hit each milestone.",docs:[],ms:["Sandbox API keys generated","Authentication working","Customer created","First test transaction","Webhooks received","Test cases passed","Production details submitted"],req:["comm"]},
  {id:"live",name:"Go live",who:"BlinqPay",dept:"Engineering",sla:2,kind:"none",desc:"Final checks, then production keys are issued and your go-live date is recorded for billing.",docs:[],req:["kyb","api"]}
 ];
 const USES=["Collections","Payouts","Remittance","Card issuance","Virtual accounts and wallets","Other"];
@@ -178,6 +184,8 @@ const QF=[
   ['pep','Are any directors or owners politically exposed persons?','select',["No","Yes"]]]]
 ];
 const QLBL=Object.fromEntries(QF.flatMap(g=>g[1]).map(f=>[f[0],f[1]]));
+const msOf=s=>s?.ms||[];
+const apiPct=(m,s)=>{const n=msOf(s).length;return n?Math.round((m.apiDone||[]).filter(i=>i<n).length/n*100):0};
 const attOf=(m,s)=>m.att?.[s.id]||s.att||null;
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -203,19 +211,20 @@ function mk(id,name,country,contact,o){
   });
   const log=Object.entries(st).filter(([,v])=>v.start).map(([k,v])=>({d:v.done||v.start,t:(v.done?'Signed off ':'Opened ')+DEF_STAGES.find(s=>s.id===k).name})).sort((a,b)=>a.d<b.d?1:-1);
   const ans=o.done?.quest!=null?{industry:['Fintech and lending','E-commerce and retail','Travel and hospitality','Payroll and HR','Healthcare','Logistics and mobility','Remittance and FX'][+id.slice(1)%7],use:[USES[+id.slice(1)%5],USES[(+id.slice(1)+2)%5]],years:'3 to 5 years',custType:'Both',countries:country,website:name.toLowerCase().replace(/ /g,'')+'.com',txCount:'10,001 to 50,000',txVol:'$250,000 to $1M',avgTx:'$10 to $50',funds:'Customer payments',when:'1 to 3 months',licensed:'Yes',licence:'',amlProg:'Yes',sanction:'No',pep:'No',attest:true}:null;
-  return {id,name,country,contact,answers:ans,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
+  const apiDone=st.api?.s==='done'?[0,1,2,3,4,5,6]:[...Array(o.apiN||0).keys()];
+  return {id,name,country,contact,answers:ans,apiDone,email:contact.toLowerCase().replace(' ','.')+'@example.com',invited:ago(o.done?.acct??0),st,docs,files:{},plan:o.plan||'',signer:o.signer||'',nudges:o.nudges||[],goLive:'',ramp:null,log};
 }
 function seedData(){
   return {rule:{anchor:'sign',months:2,remind:3,auto:true},
     stages:JSON.parse(JSON.stringify(DEF_STAGES)),
     merchants:[
-      mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16}}),
+      mk('m1','Halo Lending','Kenya','Amara Odhiambo',{plan:'Growth',done:{acct:52,quest:48,nda:44,plan:41,comm:22},act:{kyb:['open',40],api:['open',15]},got:{kyb:16},apiN:3}),
       mk('m2','Tundra Mart','Ghana','Kofi Mensah',{done:{acct:9},act:{quest:['open',8]},nudges:[{d:ago(2),t:'Hi Kofi, your business questionnaire is still open. It takes about 15 minutes and unlocks your NDA.',seen:false,by:'Operations'}]}),
       mk('m8','Nova Logistics','Rwanda','Jean Mugisha',{done:{acct:9,quest:5},act:{nda:['open',2]}}),
       mk('m9','Brightpath Schools','Uganda','Grace Namubiru',{act:{acct:['open',1]}}),
       mk('m3','Arcadia Travel','United Kingdom','Priya Shah',{plan:'Enterprise',done:{acct:12,quest:9,nda:5},act:{plan:['review',2],kyb:['open',5]},got:{kyb:5}}),
       mk('m4','Ferro Payroll','Nigeria','Tunde Bello',{plan:'Scale',done:{acct:16,quest:13,nda:9,plan:4},act:{comm:['open',4],kyb:['open',9]},got:{kyb:11,comm:1}}),
-      mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]}}),
+      mk('m5','Lumen Health','South Africa','Naledi Khumalo',{plan:'Launch',done:{acct:38,quest:35,nda:31,plan:28,comm:18},act:{kyb:['review',4],api:['open',18]},apiN:5}),
       mk('m6','Orbit Rides','Nigeria','Chidi Eze',{plan:'Growth',done:{acct:70,quest:66,nda:62,plan:59,comm:50,kyb:30,api:1},act:{live:['review',1]}}),
       mk('m7','Kiva Remit','Ghana','Esi Owusu',{plan:'Scale',done:{acct:120,quest:116,nda:112,plan:109,comm:100,kyb:80,api:40,live:36}})
     ]};
@@ -245,7 +254,7 @@ function finish(m,id,memo={}){
   if(memo[id])return memo[id];const s=SG(id),x=ss(m,id);let r;
   if(!s)return today();
   if(x.s==='done')r=pd(x.done);
-  else if(x.start){const l=slaOf(m,s),n=docsOf(m,s).length,e=add(pd(x.start),l);r=e>today()?e:add(today(),Math.max(1,Math.ceil(l*(n?1-nAp(m,s)/n:.25))))}
+  else if(x.start){const l=slaOf(m,s),n=docsOf(m,s).length,e=add(pd(x.start),l),left=s.kind==='api'?1-apiPct(m,s)/100:n?1-nAp(m,s)/n:.25;r=e>today()?e:add(today(),Math.max(1,Math.ceil(l*left)))}
   else{let b=today();reqOf(m,s).forEach(q=>{const f=finish(m,q,memo);if(f>b)b=f});r=add(b,slaOf(m,s))}
   return memo[id]=r;
 }
@@ -278,6 +287,7 @@ function stepBox(m,s){
   const x=ss(m,s.id),d=el(m,s),D=docsOf(m,s),dc=D.length,ap=nAp(m,s),l=slaOf(m,s);
   let h=`<div class="box">${x.s==='review'?`Waiting on <b>BlinqPay ${esc(s.dept.toLowerCase())}</b>`:`Action required from <b>${esc(m.name)}</b>`}`;
   if(dc)h+=`<div class="row"><span>Documents approved</span><span>${ap}/${dc}</span></div><div class="bar"><i style="width:${ap/dc*100}%"></i></div>`;
+  if(s.kind==='api'){const p=apiPct(m,s),dn=m.apiDone||[];h+=`<div class="row"><span>Integration progress</span><b>${p}%</b></div><div class="bar big"><i style="width:${p}%"></i></div><ul class="msl2">${msOf(s).map((t,i)=>`<li class="${dn.includes(i)?'ok':''}">${dn.includes(i)?IC.check:'<i></i>'}${esc(t)}</li>`).join('')}</ul><div class="note meta">Updates automatically from your sandbox activity.</div>`}
   const at=attOf(m,s);
   if(at&&x.s!=='locked')h+=`<div class="att">${IC.doc}<span class="nm">${at.type==='link'?'Signing link':esc(at.name)}<small>${at.type==='link'?esc(at.url):'Shared by BlinqPay'}</small></span>${at.type==='link'?`<a class="btn sm" href="${esc(at.url)}" target="_blank" rel="noopener">Open</a>`:at.url?`<a class="btn sm" href="${esc(at.url)}" target="_blank" rel="noopener">View</a>`:''}</div>`;
   if(x.s==='open'){
